@@ -1,6 +1,7 @@
 import type { Env } from "../env";
 import { button, ButtonStyle, Colors, deferred, discord, row, type Interaction } from "../discord";
-import { BEREICHE, BRAND, TICKET_ARTEN, TICKET_PANEL_TEXT } from "../content";
+import { BEREICHE, BRAND, INFO_TEXTS, TICKET_ARTEN, TICKET_PANEL_TEXT } from "../content";
+import { markdownToMessages } from "../markdown";
 import { schichtPanelMessage } from "./schicht";
 import { personalPanelMessage } from "./personal";
 import { lehrgangPanelMessage } from "./ausbildung";
@@ -14,6 +15,7 @@ function panelEmbed(md: string, fallbackTitle: string, color: number) {
 }
 
 export async function buildPost(env: Env, guildId: string, key: string): Promise<Record<string, unknown>[]> {
+  if (INFO_TEXTS[key]) return markdownToMessages(INFO_TEXTS[key], Colors.RED, BRAND).map((embeds) => ({ embeds }));
   switch (key) {
     case "ticket-panel":
       return [{

@@ -1,8 +1,18 @@
 import ticketPanel from "../content/ticket-panel.md";
+import regelwerk from "../content/discord-regelwerk.md";
+import rollenInfo from "../content/rollen-info.md";
+import fuhrpark from "../content/fuhrpark.md";
 import bewerbungData from "../content/bewerbung.json";
 import ticketData from "../content/tickets.json";
 import rangData from "../content/raenge.json";
 import ausbildungData from "../content/ausbildungen.json";
+
+/** Info-Texte für /posten (Markdown: "# Titel", jede "## Überschrift" = eigener Block). */
+export const INFO_TEXTS: Record<string, string> = {
+  "discord-regelwerk": regelwerk,
+  "rollen-info": rollenInfo,
+  fuhrpark,
+};
 
 export const BRAND = "Berufsfeuerwehr Neustadt • Zentraler Service IT";
 

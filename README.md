@@ -24,6 +24,7 @@ Discord-Bot für die **Berufsfeuerwehr Neustadt RP** (Notruf Hamburg). Läuft au
 ## Texte und Listen ändern (ohne Programmieren)
 
 Alles im Ordner [`content/`](content):
+- `discord-regelwerk.md`, `rollen-info.md`, `fuhrpark.md` – Info-Nachrichten (`#` = Titel, `##` = Abschnitt). Nach dem Ändern im Discord nochmal `/posten`, dann wird die alte Nachricht ersetzt.
 - `raenge.json` – Dienstgrade von unten nach oben (Kürzel = Anfang des Rollennamens, z. B. `BM »`)
 - `ausbildungen.json` – Ausbildungen (Kürzel = `[MA]` am Anfang der Rolle)
 - `bewerbung.json` – die 15 Bewerbungsfragen (je max. 45 Zeichen)
@@ -56,6 +57,9 @@ Alles im Ordner [`content/`](content):
 /einstellungen kanal zweck:Abmeldungen kanal:#abmeldungen
 /einstellungen ticket-kategorie kategorie:TICKETS
 
+/posten was:Discord-Regelwerk     (in #regelwerk)
+/posten was:Rollen-Info           (in #rollen-info)
+/posten was:Fuhrpark              (in #fuhrpark)
 /posten was:Personal-Panel        (in #personal-panel)
 /posten was:Schicht-Panel         (in #dienstplan)   danach dort: /schicht leaderboard
 /posten was:Abmeldungs-Panel      (in #abmeldungen)

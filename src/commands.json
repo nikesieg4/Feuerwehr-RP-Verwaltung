@@ -1,7 +1,7 @@
 [
  {
   "name": "posten",
-  "description": "Postet ein Panel oder eine Liste.",
+  "description": "Postet ein Panel, eine Info-Nachricht oder eine Liste.",
   "default_member_permissions": "32",
   "dm_permission": false,
   "options": [
@@ -11,6 +11,18 @@
     "description": "Was soll gepostet werden?",
     "required": true,
     "choices": [
+     {
+      "name": "Discord-Regelwerk",
+      "value": "discord-regelwerk"
+     },
+     {
+      "name": "Rollen-Info",
+      "value": "rollen-info"
+     },
+     {
+      "name": "Fuhrpark",
+      "value": "fuhrpark"
+     },
      {
       "name": "Personal-Panel (Höherer Dienst)",
       "value": "personal-panel"
