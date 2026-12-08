@@ -80,6 +80,8 @@ export function logout(): Response {
 
 export async function callback(env: Env, req: Request): Promise<Response> {
   const url = new URL(req.url);
+  const err = url.searchParams.get("error");
+  if (err) return fehlerSeite(err === "access_denied" ? "Du hast den Login bei Discord abgebrochen." : `Discord hat den Login abgelehnt (${err}).`);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   if (!code || !state || state !== getCookie(req, STATE_COOKIE)) return fehlerSeite("Der Login ist abgelaufen. Bitte nochmal versuchen.");
@@ -87,18 +89,40 @@ export async function callback(env: Env, req: Request): Promise<Response> {
   // Code gegen Token tauschen
   const tokenRes = await fetch(`${API}/oauth2/token`, {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      accept: "application/json",
+      "user-agent": "DiscordBot (https://github.com/nikesieg4/feuerwehr-rp-verwaltung, 1.0)",
+    },
     body: new URLSearchParams({
       client_id: env.DISCORD_APPLICATION_ID,
-      client_secret: env.DISCORD_CLIENT_SECRET,
+      client_secret: env.DISCORD_CLIENT_SECRET.trim(),
       grant_type: "authorization_code",
       code,
       redirect_uri: redirectUri(req),
     }),
   });
-  if (!tokenRes.ok) return fehlerSeite("Discord hat den Login abgelehnt. Bitte nochmal versuchen.");
+  if (!tokenRes.ok) {
+    const raw = await tokenRes.text();
+    console.error("Dispo-Login: Token-Austausch fehlgeschlagen", tokenRes.status, raw.slice(0, 500));
+    let code = "";
+    try {
+      code = (JSON.parse(raw) as { error?: string }).error ?? "";
+    } catch {
+      /* keine JSON-Antwort */
+    }
+    const grund =
+      code === "invalid_client"
+        ? "Das Client Secret stimmt nicht. Im Discord Developer Portal unter OAuth2 das Secret neu erzeugen, als GitHub-Secret DISCORD_CLIENT_SECRET eintragen und den Deploy neu starten."
+        : code === "invalid_grant"
+          ? "Der Login-Code passt nicht zur Redirect-Adresse oder ist abgelaufen. Prüfe, ob im Developer Portal genau diese Redirect-Adresse steht: " + redirectUri(req)
+          : `Discord hat den Login abgelehnt (${tokenRes.status}${code ? `, ${code}` : ""}). Bitte nochmal versuchen.`;
+    return fehlerSeite(grund);
+  }
   const { access_token } = (await tokenRes.json()) as { access_token: string };
-  const meRes = await fetch(`${API}/users/@me`, { headers: { authorization: `Bearer ${access_token}` } });
+  const meRes = await fetch(`${API}/users/@me`, {
+    headers: { authorization: `Bearer ${access_token}`, "user-agent": "DiscordBot (https://github.com/nikesieg4/feuerwehr-rp-verwaltung, 1.0)" },
+  });
   if (!meRes.ok) return fehlerSeite("Dein Discord-Konto konnte nicht gelesen werden.");
   const me = (await meRes.json()) as { id: string; username: string; global_name?: string | null };
 
