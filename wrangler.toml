@@ -16,8 +16,8 @@ crons = ["*/15 * * * *"]
 [vars]
 # Nicht geheim. Der Bot-Token kommt NUR als Secret (GitHub -> Cloudflare).
 # Aus dem Discord Developer Portal → General Information:
-DISCORD_APPLICATION_ID = "HIER_APPLICATION_ID"
-DISCORD_PUBLIC_KEY = "HIER_PUBLIC_KEY"
+DISCORD_APPLICATION_ID = "1564641901481566248"
+DISCORD_PUBLIC_KEY = "af6540a292dfe6b822f8baa6d8adfb49c85c9a3772dba6160903c462659fe557"
 # Server "Berufsfeuerwehr I Neustadt RP"
 DISCORD_GUILD_ID = "1506205676136038491"
 

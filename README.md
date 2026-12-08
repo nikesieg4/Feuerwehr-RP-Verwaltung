@@ -34,7 +34,7 @@ Alles im Ordner [`content/`](content):
 1. **Discord Developer Portal** → Anwendung „Zentraler Service IT Automatisierung“:
    - *General Information*: **Application ID** und **Public Key** in [`wrangler.toml`](wrangler.toml) eintragen.
    - *Bot*: **Reset Token** → Token kopieren. **Server Members Intent** einschalten.
-   - Einladen mit: `https://discord.com/oauth2/authorize?client_id=APPLICATION_ID&scope=bot+applications.commands&permissions=8` (die Rolle hat auf dem Server ohnehin Administrator).
+   - Einladen mit: `https://discord.com/oauth2/authorize?client_id=1564641901481566248&scope=bot+applications.commands&permissions=8` (die Rolle hat auf dem Server ohnehin Administrator).
 2. **GitHub → Settings → Secrets and variables → Actions**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DISCORD_BOT_TOKEN` (wie beim Verwaltungsbot; der Cloudflare-Token braucht *Workers* und *D1 Edit*).
 3. Push auf `main` → der Deploy legt die D1-Datenbank beim ersten Mal selbst an, spielt den Bot aus und registriert die Befehle.
 4. Cloudflare → *Workers & Pages → feuerwehr-rp-verwaltung* → URL kopieren → Discord Developer Portal → **Interactions Endpoint URL** → speichern.
