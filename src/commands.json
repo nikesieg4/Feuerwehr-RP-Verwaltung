@@ -210,6 +210,14 @@
        {
         "name": "Schichten erfassen (leer = alle)",
         "value": "schicht"
+       },
+       {
+        "name": "Dispo: Leitstelle (zusätzlich)",
+        "value": "leitstelle"
+       },
+       {
+        "name": "Dispo: Wachleitung (Fahrzeuge, FzF)",
+        "value": "dispo"
        }
       ]
      },

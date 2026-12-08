@@ -27,6 +27,8 @@ export const BEREICH_RECHTE = {
   ausbildung: "Ausbildungen eintragen/entziehen",
   team: "Tickets und Bewerbungen bearbeiten",
   schicht: "Schichten erfassen (leer = alle)",
+  leitstelle: "Dispo: Leitstelle (zusätzlich zur festen Leitstellen-Rolle)",
+  dispo: "Dispo: Wachleitung (Fahrzeuge anlegen, Fahrzeugführer einteilen)",
 } as const;
 export type RechteBereich = keyof typeof BEREICH_RECHTE;
 

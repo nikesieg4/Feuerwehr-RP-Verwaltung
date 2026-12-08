@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dispo · BF Neustadt</title>
+<style>
+:root{
+  --bg:#0b0d10;--panel:#12161b;--panel2:#181d24;--line:#252c36;--line2:#323b48;
+  --tx:#e7eaee;--tx2:#9aa4b2;--tx3:#6b7584;
+  --acc:#ff6a1a;--acc2:#ff8f52;
+  --s0:#ff2d3d;--s1:#2fbf71;--s2:#1f8a52;--s3:#f2b630;--s4:#ff7a2f;--s5:#3d8bff;--s6:#6b7584;--s7:#b06cff;--s8:#8c5bd6;--s9:#22b8cf;
+  --mono:ui-monospace,"JetBrains Mono","SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--tx2)}.dim{color:var(--tx3)}
+/* Kopfzeile */
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:0 18px;height:52px;background:#0f1216;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+.brand i{width:10px;height:10px;background:var(--acc);transform:rotate(45deg);display:inline-block}
+.brand span{color:var(--tx2);font-weight:500;letter-spacing:.02em;text-transform:none}
+nav{display:flex;gap:2px;margin-left:12px}
+nav button{background:none;border:0;padding:16px 12px 14px;color:var(--tx2);border-bottom:2px solid transparent;font-weight:600}
+nav button.on{color:var(--tx);border-bottom-color:var(--acc)}
+nav button .cnt{margin-left:6px;background:var(--s0);color:#fff;border-radius:9px;padding:0 6px;font-size:11px}
+.spacer{flex:1}
+.clock{font-family:var(--mono);font-size:15px;color:var(--tx)}
+.conn{display:flex;align-items:center;gap:6px;color:var(--tx2);font-size:12px}
+.conn b{width:8px;height:8px;border-radius:50%;background:var(--s0)}
+.conn.ok b{background:var(--s1)}
+.who{font-size:13px;color:var(--tx2)}.who strong{color:var(--tx)}
+.tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border-radius:3px;border:1px solid var(--line2);color:var(--tx2)}
+.tag.ls{border-color:var(--acc);color:var(--acc2)}
+.btn{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:7px 12px;font-weight:600}
+.btn:hover{border-color:#4a5566}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#140800}
+.btn.pri:hover{background:var(--acc2)}
+.btn.red{border-color:#7a1f27;color:#ff9aa2}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+a.btn{text-decoration:none;color:var(--tx)}
+main{padding:18px;max-width:1500px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.ph{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ph h2{margin:0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--tx2)}
+.pb{padding:14px}
+.empty{padding:22px 14px;color:var(--tx3);text-align:center}
+/* Status */
+.st{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.sn{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:5px;font:700 15px var(--mono);color:#0b0d10}
+.s0{background:var(--s0);color:#fff}.s1{background:var(--s1)}.s2{background:var(--s2);color:#e9fff2}.s3{background:var(--s3)}.s4{background:var(--s4)}
+.s5{background:var(--s5);color:#fff}.s6{background:var(--s6);color:#fff}.s7{background:var(--s7);color:#fff}.s8{background:var(--s8);color:#fff}.s9{background:var(--s9)}
+@keyframes blink{50%{opacity:.25}}
+.blink{animation:blink 1s steps(1) infinite}
+/* Tafel */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);font-weight:600;padding:8px 12px;border-bottom:1px solid var(--line)}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer}tr.click:hover td{background:#151a20}
+tr:last-child td{border-bottom:0}
+.fr{font-weight:600}.fr small{display:block;font-weight:400;color:var(--tx3);font-size:11px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--line2);margin-right:6px;vertical-align:1px}
+.dot.on{background:var(--s1)}
+.einr{font-family:var(--mono);font-size:12px;color:var(--acc2)}
+/* Layout Leitstelle */
+.ls-grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1000px){.ls-grid{grid-template-columns:1fr}}
+.stack{display:grid;gap:16px}
+.meld{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.meld:last-child{border-bottom:0}
+.meld.p0{background:linear-gradient(90deg,rgba(255,45,61,.18),transparent 70%)}
+.meld.p5{background:linear-gradient(90deg,rgba(61,139,255,.14),transparent 70%)}
+.meld.q{opacity:.5;background:none}
+.meld .acts{display:flex;gap:6px;align-items:center}
+.meld .acts select{width:58px;padding:4px 4px}
+.meld .big{font:800 22px var(--mono);width:44px;height:44px;border-radius:7px;display:grid;place-items:center}
+.einsatz{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.einsatz:hover{background:#151a20}.einsatz:last-child{border-bottom:0}
+.sw{font:700 13px var(--mono);color:var(--acc2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:2px 6px 2px 2px;font-size:12px}
+.chip .sn{min-width:20px;height:20px;font-size:12px;border-radius:4px}
+/* Mein Fahrzeug */
+.mfz{display:grid;grid-template-columns:minmax(300px,1fr) 380px;gap:16px;align-items:start}
+@media(max-width:900px){.mfz{grid-template-columns:1fr}}
+.callsign{font-size:13px;color:var(--tx2);letter-spacing:.06em;text-transform:uppercase}
+.callsign b{display:block;font-size:30px;letter-spacing:0;text-transform:none;color:var(--tx);margin-top:2px}
+.bigstatus{display:flex;align-items:center;gap:16px;margin:18px 0 4px}
+.bigstatus .sn{min-width:72px;height:72px;font-size:42px;border-radius:10px}
+.bigstatus .t{font-size:20px;font-weight:700}
+.note{margin-top:14px;padding:12px 14px;border-radius:8px;border:1px solid var(--line2);background:var(--panel2);display:flex;gap:12px;align-items:center}
+.note .code{font:800 26px var(--mono);color:var(--acc2);min-width:30px;text-align:center}
+.note.blue{border-color:#2c5fae;background:#0f1a2c}
+.note.red{border-color:#8e1d27;background:#2a0d11}
+.alarm{border:2px solid var(--s0);border-radius:10px;padding:16px;background:#22090c;margin-top:16px}
+.alarm .head{font:800 13px var(--sans);letter-spacing:.2em;color:#ff5c69;text-transform:uppercase}
+.ecard{margin-top:16px;border:1px solid var(--line2);border-radius:10px;padding:16px;background:var(--panel2)}
+.ecard .sw{font-size:18px}
+.ecard .adr{font-size:20px;font-weight:700;margin:4px 0}
+/* FMS-Tastenfeld */
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px}
+.key{display:grid;grid-template-rows:auto auto;justify-items:start;gap:2px;padding:12px 12px 10px;border-radius:8px;border:1px solid var(--line2);background:#1b2129;text-align:left;min-height:74px;position:relative;overflow:hidden}
+.key::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+.key b{font:800 26px var(--mono);line-height:1}
+.key span{font-size:11px;color:var(--tx2);line-height:1.2}
+.key:hover:not(:disabled){border-color:var(--c);background:#202731}
+.key.cur{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.key:disabled{opacity:.35;cursor:not-allowed}
+.key.k0{grid-column:2}
+/* Modal */
+.ov{position:fixed;inset:0;background:rgba(4,6,8,.72);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;z-index:50;overflow:auto}
+.modal{width:min(760px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal .ph{padding:14px 16px}
+.modal .ph h3{margin:0;font-size:16px}
+.x{margin-left:auto;background:none;border:0;color:var(--tx2);font-size:22px;line-height:1}
+label.f{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);margin:12px 0 5px;font-weight:600}
+input[type=text],select,textarea{width:100%;background:#0d1014;border:1px solid var(--line2);border-radius:6px;padding:8px 10px}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(255,106,26,.45);border-color:var(--acc)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;max-height:300px;overflow:auto;padding:2px}
+.pick label{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#0f1317;cursor:pointer;font-size:13px}
+.pick label.on{border-color:var(--acc);background:#1e130b}
+.pick input{accent-color:var(--acc)}
+.log{max-height:240px;overflow:auto;font-size:12px;border:1px solid var(--line);border-radius:6px}
+.log div{padding:5px 10px;border-bottom:1px solid var(--line);display:flex;gap:10px}
+.log div:last-child{border-bottom:0}
+.befehle{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.befehle button{display:flex;gap:8px;align-items:center;text-align:left;padding:7px 9px;border-radius:6px;border:1px solid var(--line2);background:#1b2129;font-size:12px}
+.befehle button b{font:800 16px var(--mono);color:var(--acc2);min-width:14px}
+.mini-keys{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.mini-keys button{padding:6px 0;border-radius:5px;border:1px solid var(--line2);background:#1b2129;font:700 14px var(--mono)}
+.mini-keys button.cur{background:var(--acc);color:#140800;border-color:var(--acc)}
+.toast{position:fixed;right:18px;bottom:18px;z-index:60;display:grid;gap:8px}
+.toast div{background:#2a0d11;border:1px solid #8e1d27;color:#ffd0d4;padding:10px 14px;border-radius:8px;max-width:380px}
+.toast div.ok{background:#0f2219;border-color:#1f6b45;color:#c8f5dc}
+.gate{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:100}
+.gate .box{text-align:center}
+.hint{font-size:12px;color:var(--tx3);margin-top:6px}
+.miss{color:#ffb37f;font-size:12px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><div class="box"><div class="brand" style="justify-content:center"><i></i>Dispo</div><p class="muted" id="gateText">Verbinde …</p></div></div>
+<header>
+  <div class="brand"><i></i>Dispo <span>BF Neustadt</span></div>
+  <nav id="nav"></nav>
+  <div class="spacer"></div>
+  <button class="btn sm" id="soundBtn" title="Töne für Meldungen und Alarme">🔇 Ton aus</button>
+  <div class="conn" id="conn"><b></b><span>offline</span></div>
+  <div class="clock" id="clock">--:--:--</div>
+  <div class="who" id="who"></div>
+  <a class="btn sm" href="/dispo/logout">Abmelden</a>
+</header>
+<main id="main"></main>
+<div id="modal"></div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const TZ = "Europe/Berlin";
+let ws = null, ich = null, cfg = null, S = null, online = new Set(), personal = [];
+let view = localStorage.getItem("dispo_view") || null;
+let modal = null; // {typ:'einsatz'|'neu'|'fz', ...}
+let retry = 0;
+
+// ---------- Hilfen ----------
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const uhr = (ms) => new Date(ms).toLocaleTimeString("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+const uhrs = (ms) => new Date(ms).toLocaleTimeString("de-DE", { timeZone: TZ });
+const seit = (ms) => { const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? "gerade" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+const funk = (f) => `${cfg.funkruf} ${f.typ} ${f.kennung}`;
+const kurzfunk = (f) => `${f.typ} ${f.kennung}`;
+const person = (id) => id ? (S.personen[id] || personal.find((p) => p.id === id)?.name || "Unbekannt") : "–";
+const fzById = (id) => S.fahrzeuge.find((f) => f.id === id);
+const einsatzByNr = (nr) => S.einsaetze.find((e) => e.nr === nr);
+const sn = (s, extra = "") => `<span class="sn s${s} ${extra}">${s}</span>`;
+const stat = (f) => `<span class="st">${sn(f.status)}<span>${esc(cfg.status[f.status].kurz)}</span>${f.sprechwunsch !== null ? sn(f.sprechwunsch, "blink") : ""}</span>`;
+const meinFz = () => S.fahrzeuge.find((f) => f.fzf === ich.id || f.besatzung.includes(ich.id));
+const frei = (f) => f.einsatz === null && (f.status === 1 || f.status === 2);
+const send = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); else toast("Keine Verbindung zum Server."); };
+
+function toast(text, ok) {
+  const d = document.createElement("div");
+  if (ok) d.className = "ok";
+  d.textContent = text;
+  $("toast").appendChild(d);
+  setTimeout(() => d.remove(), 5000);
+}
+
+// ---------- Ton ----------
+let ac = null, soundOn = localStorage.getItem("dispo_ton") === "an";
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; }
+function tone(freq, start, dur, type = "sine", vol = 0.18) {
+  const a = audio(), o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, a.currentTime + start);
+  g.gain.linearRampToValueAtTime(vol, a.currentTime + start + 0.01);
+  g.gain.setValueAtTime(vol, a.currentTime + start + dur - 0.03);
+  g.gain.linearRampToValueAtTime(0, a.currentTime + start + dur);
+  o.connect(g).connect(a.destination); o.start(a.currentTime + start); o.stop(a.currentTime + start + dur + 0.02);
+}
+const SOUNDS = {
+  s5: () => { tone(880, 0, 0.12); tone(880, 0.18, 0.12); },
+  s0: () => { for (let i = 0; i < 4; i++) { tone(1250, i * 0.36, 0.17, "square", 0.12); tone(850, i * 0.36 + 0.18, 0.17, "square", 0.12); } },
+  alarm: () => { [0, 0.5, 1.0].forEach((t, i) => tone([660, 880, 1100][i], t, 0.42, "triangle", 0.22)); tone(1320, 1.5, 0.7, "triangle", 0.22); },
+  befehl: () => { tone(1046, 0, 0.1); tone(1318, 0.12, 0.14); },
+};
+function play(name) { if (soundOn) try { SOUNDS[name](); } catch (e) {} }
+function renderSoundBtn() { $("soundBtn").textContent = soundOn ? "🔊 Ton an" : "🔇 Ton aus"; }
+$("soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("dispo_ton", soundOn ? "an" : "aus"); if (soundOn) { audio(); play("befehl"); } renderSoundBtn(); };
+renderSoundBtn();
+document.addEventListener("pointerdown", () => { if (soundOn) audio(); }, { once: true });
+
+// Wiederholte Töne, solange etwas offen ist
+setInterval(() => {
+  if (!S || !ich) return;
+  if (ich.ls) {
+    const offen = S.meldungen.filter((m) => !m.quittiert);
+    if (offen.some((m) => m.status === 0)) play("s0");
+  }
+  const f = meinFz();
+  if (f && f.alarm) play("alarm");
+}, 6000);
+
+// ---------- Verbindung ----------
+function connect() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/dispo/ws`);
+  ws.onopen = () => { retry = 0; setConn(true); };
+  ws.onmessage = (e) => { if (e.data === "pong") return; onMsg(JSON.parse(e.data)); };
+  ws.onclose = async (e) => {
+    setConn(false);
+    if (e.code === 4001) { location.href = "/dispo/login"; return; }
+    try { const r = await fetch("/dispo/me", { cache: "no-store" }); if (r.status === 401) { location.href = "/dispo/login"; return; } } catch (_) {}
+    setTimeout(connect, Math.min(15000, 1000 * 2 ** retry++));
+  };
+}
+function setConn(ok) { $("conn").className = "conn" + (ok ? " ok" : ""); $("conn").querySelector("span").textContent = ok ? "live" : "offline"; }
+setInterval(() => { if (ws && ws.readyState === 1) ws.send("ping"); }, 25000);
+
+function onMsg(m) {
+  switch (m.t) {
+    case "hallo":
+      ich = m.ich; cfg = m.config;
+      if (!view || (view === "ls" && !ich.ls)) view = ich.ls ? "ls" : "fz";
+      $("who").innerHTML = `<strong>${esc(ich.name)}</strong> ${ich.ls ? '<span class="tag ls">Leitstelle</span>' : ich.wl ? '<span class="tag">Wachleitung</span>' : ""}`;
+      break;
+    case "state":
+      S = m.s; online = new Set(m.online);
+      $("gate").style.display = "none";
+      render();
+      break;
+    case "online": online = new Set(m.online); if (S) render(); break;
+    case "personal": personal = m.list; if (modal) renderModal(); break;
+    case "fehler": toast(m.text); break;
+    case "abgelaufen": location.href = "/dispo/login"; break;
+    case "meldung": if (ich.ls) play(m.status === 0 ? "s0" : "s5"); break;
+    case "alarm": { const f = meinFz(); if (f && f.id === m.fz) { play("alarm"); if (view !== "fz") { view = "fz"; render(); } } break; }
+    case "befehl": { const f = meinFz(); if (f && f.id === m.fz) play("befehl"); break; }
+  }
+}
+
+// ---------- Ansicht ----------
+function setView(v) { view = v; localStorage.setItem("dispo_view", v); render(); }
+function render() {
+  if (!S || !cfg) return;
+  const offen = S.meldungen.filter((m) => !m.quittiert).length;
+  const f = meinFz();
+  const tabs = [["fz", "Mein Fahrzeug" + (f && f.alarm ? ' <span class="cnt">ALARM</span>' : "")], ["lage", "Lage"]];
+  if (ich.ls) tabs.unshift(["ls", "Leitstelle" + (offen ? ` <span class="cnt">${offen}</span>` : "")]);
+  $("nav").innerHTML = tabs.map(([k, t]) => `<button class="${view === k ? "on" : ""}" data-view="${k}">${t}</button>`).join("");
+  document.title = (offen && ich.ls ? `(${offen}) ` : f && f.alarm ? "ALARM · " : "") + "Dispo · BF Neustadt";
+  $("main").innerHTML = view === "ls" ? viewLS() : view === "lage" ? viewLage() : viewFz();
+  if (modal) renderModal();
+}
+
+function tafel(interaktiv) {
+  const kannNeu = ich.wl;
+  const rows = S.fahrzeuge.map((f) => {
+    const e = f.einsatz !== null ? einsatzByNr(f.einsatz) : null;
+    return `<tr class="${interaktiv ? "click" : ""}" data-fz="${f.id}">
+      <td class="fr">${esc(kurzfunk(f))}<small>${esc(cfg.funkruf)}</small></td>
+      <td>${stat(f)}${f.alarm ? ' <span class="tag blink" style="border-color:var(--s0);color:#ff5c69">Alarm</span>' : ""}</td>
+      <td class="mono dim">${uhr(f.statusSeit)}</td>
+      <td>${f.fzf ? `<span class="dot ${online.has(f.fzf) ? "on" : ""}"></span>${esc(person(f.fzf))}` : '<span class="dim">kein FzF</span>'}${f.besatzung.length ? ` <span class="dim">+${f.besatzung.length}</span>` : ""}</td>
+      <td>${e ? `<span class="einr">${esc(e.nummer)}</span> <span class="sw">${esc(e.stichwort)}</span>` : '<span class="dim">–</span>'}</td>
+    </tr>`;
+  }).join("");
+  return `<div class="panel">
+    <div class="ph"><h2>Fahrzeugtafel</h2><span class="dim">${S.fahrzeuge.length} im Dienst · ${S.fahrzeuge.filter(frei).length} frei</span><div class="spacer"></div>${kannNeu ? '<button class="btn sm pri" data-act="fz-neu">+ Fahrzeug</button>' : ""}</div>
+    ${S.fahrzeuge.length ? `<table><thead><tr><th>Fahrzeug</th><th>Status</th><th>seit</th><th>Fahrzeugführer</th><th>Einsatz</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="empty">Noch keine Fahrzeuge im Dienst.${kannNeu ? " Lege oben rechts eins an." : " Die Leitstelle oder Wachleitung legt sie an."}</div>`}
+  </div>`;
+}
+
+function einsatzListe(nurOffen) {
+  const list = S.einsaetze.filter((e) => e.offen === nurOffen).slice(0, nurOffen ? 50 : 10);
+  if (!list.length) return `<div class="empty">${nurOffen ? "Keine laufenden Einsätze." : "Noch nichts abgeschlossen."}</div>`;
+  return list.map((e) => `<div class="einsatz" data-einsatz="${e.nr}">
+    <div class="row"><span class="sw">${esc(e.stichwort)}</span><span class="einr">${esc(e.nummer)}</span><div class="spacer"></div><span class="mono dim">${uhr(e.angelegt)}</span></div>
+    <div style="font-weight:600;margin-top:2px">${esc(e.adresse)}</div>
+    <div class="dim" style="font-size:12px">${esc(e.text)}</div>
+    ${e.fahrzeuge.length ? `<div class="chips">${e.fahrzeuge.map((id) => fzById(id)).filter(Boolean).map((f) => `<span class="chip">${sn(f.status)}${esc(kurzfunk(f))}</span>`).join("")}</div>` : nurOffen ? '<div class="miss">Keine Fahrzeuge gebunden</div>' : ""}
+  </div>`).join("");
+}
+
+function meldungen() {
+  const offen = S.meldungen.filter((m) => !m.quittiert).sort((a, b) => a.status - b.status || a.at - b.at);
+  const alt = S.meldungen.filter((m) => m.quittiert).slice(0, 5);
+  const row = (m) => {
+    const f = fzById(m.fz);
+    const name = f ? kurzfunk(f) : "Fahrzeug gelöscht";
+    return `<div class="meld ${m.quittiert ? "q" : "p" + m.status}">
+      <div class="big s${m.status} ${m.quittiert ? "" : "blink"}">${m.status}</div>
+      <div><div style="font-weight:700">${esc(name)}</div><div class="dim" style="font-size:12px">${m.status === 0 ? "Priorisierter Sprechwunsch" : "Sprechwunsch"} · ${uhrs(m.at)}${m.quittiert ? ` · ${esc(m.quittiert.code)} von ${esc(person(m.quittiert.von))}` : ` · ${seit(m.at)}`}</div></div>
+      <div class="acts">${m.quittiert ? "" : `<button class="btn sm pri" data-quit="${m.id}" title="Sprechaufforderung senden">J</button><select class="btn sm" data-quitcode="${m.id}" title="Anders quittieren"><option value="">…</option>${Object.entries(cfg.befehle).filter(([k]) => k !== "J").map(([k, t]) => `<option value="${k}">${k} – ${esc(t)}</option>`).join("")}</select>`}</div>
+    </div>`;
+  };
+  return `<div class="panel"><div class="ph"><h2>Meldungen</h2><span class="dim">Status 0 / 5</span></div>
+    ${offen.length ? offen.map(row).join("") : '<div class="empty">Keine offenen Sprechwünsche.</div>'}
+    ${alt.length ? alt.map(row).join("") : ""}</div>`;
+}
+
+function viewLS() {
+  return `<div class="ls-grid">
+    <div class="stack">
+      ${meldungen()}
+      <div class="panel"><div class="ph"><h2>Laufende Einsätze</h2><div class="spacer"></div><button class="btn sm pri" data-act="einsatz-neu">+ Neuer Einsatz</button></div>${einsatzListe(true)}</div>
+      <div class="panel"><div class="ph"><h2>Abgeschlossen</h2></div>${einsatzListe(false)}</div>
+    </div>
+    <div>${tafel(true)}</div>
+  </div>`;
+}
+
+function viewLage() {
+  return `<div class="ls-grid">
+    <div class="stack"><div class="panel"><div class="ph"><h2>Laufende Einsätze</h2></div>${einsatzListe(true)}</div></div>
+    <div>${tafel(ich.wl || ich.ls)}</div>
+  </div>`;
+}
+
+function viewFz() {
+  const f = meinFz();
+  if (!f) return `<div class="panel" style="max-width:640px;margin:40px auto"><div class="pb" style="padding:28px">
+    <div class="callsign">Kein Fahrzeug</div>
+    <p style="font-size:16px">Du bist gerade auf keinem Fahrzeug eingeteilt.</p>
+    <p class="muted">Die Leitstelle oder Wachleitung trägt dich als Fahrzeugführer oder Besatzung ein. Danach erscheint hier dein Fahrzeug mit dem Statusgeber.</p>
+    <button class="btn" data-view="lage">Zur Lage</button></div></div>`;
+  const istFzf = f.fzf === ich.id;
+  const e = f.einsatz !== null ? einsatzByNr(f.einsatz) : null;
+  const b = f.befehl;
+  const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((s) => `<button class="key ${s === 0 ? "k0" : ""} ${f.status === s || f.sprechwunsch === s ? "cur" : ""}" style="--c:var(--s${s})" data-status="${s}" ${istFzf ? "" : "disabled"}><b>${s}</b><span>${esc(cfg.status[s].text)}</span></button>`).join("");
+  return `<div class="mfz">
+    <div>
+      <div class="panel"><div class="pb" style="padding:20px">
+        <div class="callsign">${esc(cfg.funkruf)}<b>${esc(kurzfunk(f))}</b></div>
+        <div class="row" style="margin-top:8px"><span class="tag ${istFzf ? "ls" : ""}">${istFzf ? "Fahrzeugführer" : "Besatzung"}</span><span class="dim">FzF: ${esc(person(f.fzf))}${f.besatzung.length ? " · Besatzung: " + f.besatzung.map((x) => esc(person(x))).join(", ") : ""}</span></div>
+        <div class="bigstatus">${sn(f.status)}<div><div class="t">${esc(cfg.status[f.status].text)}</div><div class="dim">seit ${uhr(f.statusSeit)} · ${seit(f.statusSeit)}</div></div></div>
+        ${f.sprechwunsch !== null ? `<div class="note ${f.sprechwunsch === 0 ? "red" : "blue"}"><div class="code blink">${f.sprechwunsch}</div><div><b>${f.sprechwunsch === 0 ? "Priorisierter Sprechwunsch" : "Sprechwunsch"} gesendet</b><div class="dim">Warte auf Sprechaufforderung der Leitstelle.</div></div></div>` : ""}
+        ${b ? `<div class="note"><div class="code">${esc(b.code)}</div><div><b>${esc(cfg.befehle[b.code] || b.code)}</b><div class="dim">Leitstelle · ${uhrs(b.at)}</div></div></div>` : ""}
+      </div></div>
+      ${e ? `<div class="${f.alarm ? "alarm" : "ecard"}">
+        ${f.alarm ? '<div class="head blink">Alarm · Einsatz übernehmen mit Status 3</div>' : '<div class="callsign">Einsatz</div>'}
+        <div class="row" style="margin-top:8px"><span class="sw" style="font-size:18px">${esc(e.stichwort)}</span><span class="einr">${esc(e.nummer)}</span></div>
+        <div class="muted">${esc(e.text)}</div>
+        <div class="adr" style="font-size:22px;font-weight:700;margin:8px 0">${esc(e.adresse)}</div>
+        ${e.meldung ? `<div style="white-space:pre-wrap">${esc(e.meldung)}</div>` : ""}
+        <div class="chips" style="margin-top:12px">${e.alle.map((id) => fzById(id)).filter(Boolean).map((x) => `<span class="chip">${sn(x.status)}${esc(kurzfunk(x))}${x.einsatz !== e.nr ? ' <span class="dim">frei</span>' : ""}</span>`).join("")}</div>
+        <div class="dim" style="margin-top:10px;font-size:12px">Alarmiert ${uhr(e.angelegt)}</div>
+      </div>` : ""}
+    </div>
+    <div class="panel"><div class="ph"><h2>Statusgeber</h2>${istFzf ? '<span class="dim">Tasten 0–9</span>' : '<span class="dim">nur Fahrzeugführer</span>'}</div><div class="keypad">${keys}</div></div>
+  </div>`;
+}
+
+// ---------- Modals ----------
+function openModal(m) { modal = m; renderModal(); }
+function closeModal() { modal = null; $("modal").innerHTML = ""; }
+
+function renderModal() {
+  if (!modal) return;
+  let html = "";
+  if (modal.typ === "einsatz") html = modalEinsatz();
+  else if (modal.typ === "neu") html = modalNeu();
+  else if (modal.typ === "fz") html = modalFz();
+  else if (modal.typ === "fzneu") html = modalFzNeu();
+  if (!html) { closeModal(); return; }
+  // Eingaben merken, damit Live-Updates nichts überschreiben
+  const keep = {};
+  $("modal").querySelectorAll("[data-keep]").forEach((el) => { keep[el.dataset.keep] = el.value; });
+  const fokus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.keep : null;
+  $("modal").innerHTML = `<div class="ov" data-close="1"><div class="modal">${html}</div></div>`;
+  $("modal").querySelectorAll("[data-keep]").forEach((el) => { if (keep[el.dataset.keep] !== undefined) el.value = keep[el.dataset.keep]; });
+  if (fokus) { const el = $("modal").querySelector(`[data-keep="${fokus}"]`); if (el) el.focus(); }
+}
+
+function fzPicker(name, ids, filterFn) {
+  const list = S.fahrzeuge.filter(filterFn);
+  if (!list.length) return '<div class="dim">Keine passenden Fahrzeuge.</div>';
+  return `<div class="pick">${list.map((f) => `<label class="${ids.has(f.id) ? "on" : ""}"><input type="checkbox" data-pick="${name}" value="${f.id}" ${ids.has(f.id) ? "checked" : ""}>${sn(f.status)}<span>${esc(kurzfunk(f))}${f.einsatz !== null ? ` <span class="dim">(${esc(einsatzByNr(f.einsatz)?.nummer ?? "")})</span>` : ""}</span></label>`).join("")}</div>`;
+}
+
+function aaoVorschlag(kurz) {
+  const sw = cfg.stichworte.find((s) => s.kurz === kurz);
+  const sel = new Set(), fehlt = [];
+  if (!sw) return { sel, fehlt };
+  for (const typ of sw.aao) {
+    const f = S.fahrzeuge.find((x) => x.typ === typ && frei(x) && !sel.has(x.id));
+    if (f) sel.add(f.id); else fehlt.push(typ);
+  }
+  return { sel, fehlt };
+}
+
+function modalNeu() {
+  const groups = {};
+  for (const s of cfg.stichworte) (groups[s.gruppe] ||= []).push(s);
+  const sw = cfg.stichworte.find((s) => s.kurz === modal.stichwort);
+  return `<div class="ph"><h3>Neuer Einsatz</h3><button class="x" data-close="1">×</button></div>
+  <div class="pb">
+    <label class="f">Stichwort</label>
+    <select data-keep="sw" id="nSw"><option value="">– auswählen –</option>${Object.entries(groups).map(([g, l]) => `<optgroup label="${esc(g)}">${l.map((s) => `<option value="${esc(s.kurz)}" ${modal.stichwort === s.kurz ? "selected" : ""}>${esc(s.kurz)} – ${esc(s.text)}</option>`).join("")}</optgroup>`).join("")}</select>
+    <label class="f">Einsatzort</label>
+    <input type="text" data-keep="adr" id="nAdr" placeholder="Straße, Hausnummer / Objekt" maxlength="120">
+    <label class="f">Meldebild / Hinweise</label>
+    <textarea data-keep="mb" id="nMb" maxlength="500" placeholder="Was wurde gemeldet?"></textarea>
+    <label class="f">Fahrzeuge ${sw ? `<span style="text-transform:none;letter-spacing:0" class="dim">· AAO: ${esc(sw.aao.join(", "))}</span>` : ""}</label>
+    ${fzPicker("neu", modal.sel, (f) => f.status !== 6)}
+    ${modal.fehlt && modal.fehlt.length ? `<div class="miss">Laut AAO kein freies Fahrzeug für: ${esc(modal.fehlt.join(", "))}</div>` : ""}
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn" data-close="1">Abbrechen</button><button class="btn pri" data-act="alarmieren">Alarmieren (${modal.sel.size})</button></div>
+  </div>`;
+}
+
+function modalEinsatz() {
+  const e = einsatzByNr(modal.nr);
+  if (!e) return "";
+  const gebunden = e.fahrzeuge.map((id) => fzById(id)).filter(Boolean);
+  return `<div class="ph"><h3><span class="sw">${esc(e.stichwort)}</span> &nbsp;${esc(e.adresse)}</h3><button class="x" data-close="1">×</button></div>
+  <div class="pb">
+    <div class="row"><span class="einr">${esc(e.nummer)}</span><span class="muted">${esc(e.text)}</span><div class="spacer"></div><span class="dim">angelegt ${uhr(e.angelegt)} von ${esc(person(e.von))}${e.ende ? ` · beendet ${uhr(e.ende)}` : ""}</span></div>
+    ${e.meldung ? `<div style="margin-top:10px;white-space:pre-wrap">${esc(e.meldung)}</div>` : ""}
+    <label class="f">Gebundene Fahrzeuge</label>
+    ${gebunden.length ? `<table>${gebunden.map((f) => `<tr><td class="fr">${esc(kurzfunk(f))}</td><td>${stat(f)}${f.alarm ? ' <span class="tag blink" style="border-color:var(--s0);color:#ff5c69">alarmiert</span>' : ""}</td><td class="dim">${esc(person(f.fzf))}</td><td style="text-align:right">${ich.ls && e.offen ? `<button class="btn sm" data-entf="${f.id}">entfernen</button>` : ""}</td></tr>`).join("")}</table>` : '<div class="dim">Keine.</div>'}
+    ${ich.ls && e.offen ? `<label class="f">Nachalarmieren</label>${fzPicker("nach", modal.sel, (f) => f.einsatz !== e.nr && f.status !== 6)}
+      <div class="row" style="margin-top:8px"><button class="btn" data-act="nachalarm" ${modal.sel.size ? "" : "disabled"}>Alarmieren (${modal.sel.size})</button></div>
+      <label class="f">Notiz</label><div class="row" style="flex-wrap:nowrap"><input type="text" data-keep="notiz" id="eNotiz" maxlength="300" placeholder="Lagemeldung, Rückmeldung …"><button class="btn" data-act="notiz">Eintragen</button></div>` : ""}
+    <label class="f">Einsatzprotokoll</label>
+    <div class="log">${[...e.log].reverse().map((l) => `<div><span class="mono dim">${uhrs(l.at)}</span><span>${esc(l.text)}</span></div>`).join("")}</div>
+    ${ich.ls && e.offen ? `<div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn red" data-act="ende">${modal.endeOk ? "Wirklich beenden?" : "Einsatz beenden"}</button></div>` : ""}
+  </div>`;
+}
+
+function modalFz() {
+  const f = fzById(modal.id);
+  if (!f) return "";
+  const e = f.einsatz !== null ? einsatzByNr(f.einsatz) : null;
+  const personen = personal.length ? personal : Object.entries(S.personen).map(([id, name]) => ({ id, name }));
+  const crew = modal.crew;
+  return `<div class="ph"><h3>${esc(funk(f))}</h3><button class="x" data-close="1">×</button></div>
+  <div class="pb">
+    <div class="row">${stat(f)}<span class="dim">seit ${uhr(f.statusSeit)}</span>${e ? `<span class="einr" data-einsatz="${e.nr}" style="cursor:pointer">${esc(e.nummer)} ${esc(e.stichwort)}</span>` : ""}</div>
+    ${ich.ls ? `<label class="f">Status setzen (Leitstelle)</label><div class="mini-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((s) => `<button class="${f.status === s ? "cur" : ""}" data-lsstatus="${s}" title="${esc(cfg.status[s].text)}">${s}</button>`).join("")}</div>
+      <label class="f">An Fahrzeug senden</label><div class="befehle">${Object.entries(cfg.befehle).map(([k, t]) => `<button data-befehl="${k}"><b>${k}</b>${esc(t)}</button>`).join("")}</div>` : ""}
+    ${ich.wl ? `<label class="f">Fahrzeugführer</label>
+      <select data-crew="fzf"><option value="">– niemand –</option>${personen.map((p) => `<option value="${esc(p.id)}" ${crew.fzf === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
+      <label class="f">Besatzung</label>
+      <input type="text" data-keep="crewq" id="crewQ" placeholder="Suchen …" style="margin-bottom:6px">
+      <div class="pick" style="max-height:220px">${personen.filter((p) => p.id !== crew.fzf).filter((p) => !modal.q || p.name.toLowerCase().includes(modal.q)).map((p) => `<label class="${crew.bes.has(p.id) ? "on" : ""}"><input type="checkbox" data-crew="bes" value="${esc(p.id)}" ${crew.bes.has(p.id) ? "checked" : ""}><span>${esc(p.name)}</span></label>`).join("")}</div>
+      <div class="hint">Wer schon auf einem anderen Fahrzeug sitzt, wird dort ausgetragen.</div>
+      <div class="row" style="margin-top:14px"><button class="btn pri" data-act="crew">Besatzung speichern</button><div class="spacer"></div><button class="btn red" data-act="fz-del">${modal.delOk ? "Wirklich außer Dienst?" : "Außer Dienst nehmen"}</button></div>` : ""}
+  </div>`;
+}
+
+function modalFzNeu() {
+  const typ = modal.typ2 || cfg.typen[0];
+  return `<div class="ph"><h3>Fahrzeug in Dienst nehmen</h3><button class="x" data-close="1">×</button></div>
+  <div class="pb">
+    <div class="grid2">
+      <div><label class="f">Typ</label><select id="fnTyp" data-keep="fntyp">${cfg.typen.map((t) => `<option ${t === typ ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
+      <div><label class="f">Kennung</label><input type="text" id="fnKen" data-keep="fnken" placeholder="1100/1" maxlength="20"></div>
+    </div>
+    <div class="hint" id="fnPrev">Funkrufname: ${esc(cfg.funkruf)} ${esc(typ)} …</div>
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn" data-close="1">Abbrechen</button><button class="btn pri" data-act="fz-anlegen">In Dienst nehmen</button></div>
+  </div>`;
+}
+
+// ---------- Eingaben ----------
+document.addEventListener("click", (ev) => {
+  const t = ev.target.closest("[data-view],[data-act],[data-fz],[data-einsatz],[data-status],[data-quit],[data-close],[data-entf],[data-befehl],[data-lsstatus]");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.close !== undefined && (t.classList.contains("ov") ? ev.target === t : true)) { if (t.classList.contains("ov") && ev.target !== t) return; closeModal(); return; }
+  if (d.view) return setView(d.view);
+  if (d.status !== undefined) return send({ t: "status", fz: meinFz()?.id, s: Number(d.status) });
+  if (d.quit) return send({ t: "quittieren", id: Number(d.quit), code: "J" });
+  if (d.lsstatus !== undefined) return send({ t: "status", fz: modal.id, s: Number(d.lsstatus) });
+  if (d.befehl) { send({ t: "befehl", fz: modal.id, code: d.befehl }); return toast(`${d.befehl} gesendet`, true); }
+  if (d.entf) return send({ t: "einsatz_entfernen", nr: modal.nr, fz: d.entf });
+  if (d.einsatz) return openModal({ typ: "einsatz", nr: Number(d.einsatz), sel: new Set() });
+  if (d.fz) {
+    if (!(ich.ls || ich.wl)) return;
+    const f = fzById(d.fz);
+    return openModal({ typ: "fz", id: d.fz, crew: { fzf: f.fzf || "", bes: new Set(f.besatzung) }, q: "" });
+  }
+  switch (d.act) {
+    case "fz-neu": return openModal({ typ: "fzneu" });
+    case "einsatz-neu": return openModal({ typ: "neu", stichwort: "", sel: new Set(), fehlt: [] });
+    case "alarmieren": {
+      const stichwort = $("nSw").value, adresse = $("nAdr").value.trim();
+      if (!stichwort) return toast("Bitte ein Stichwort auswählen.");
+      if (!adresse) return toast("Bitte den Einsatzort angeben.");
+      send({ t: "einsatz_neu", stichwort, adresse, meldung: $("nMb").value, fahrzeuge: [...modal.sel] });
+      return closeModal();
+    }
+    case "nachalarm": send({ t: "einsatz_alarm", nr: modal.nr, fahrzeuge: [...modal.sel] }); modal.sel = new Set(); return renderModal();
+    case "notiz": { const el = $("eNotiz"); send({ t: "einsatz_notiz", nr: modal.nr, text: el.value }); el.value = ""; return; }
+    case "ende": if (!modal.endeOk) { modal.endeOk = true; return renderModal(); } send({ t: "einsatz_ende", nr: modal.nr }); return closeModal();
+    case "crew": send({ t: "fz_besatzung", fz: modal.id, fzf: modal.crew.fzf || null, besatzung: [...modal.crew.bes] }); toast("Besatzung gespeichert", true); return closeModal();
+    case "fz-del": if (!modal.delOk) { modal.delOk = true; return renderModal(); } send({ t: "fz_loeschen", fz: modal.id }); return closeModal();
+    case "fz-anlegen": {
+      const typ = $("fnTyp").value, kennung = $("fnKen").value.trim();
+      if (!kennung) return toast("Bitte eine Kennung angeben, z. B. 1100/1.");
+      send({ t: "fz_neu", typ, kennung }); return closeModal();
+    }
+  }
+});
+
+document.addEventListener("change", (ev) => {
+  const t = ev.target;
+  if (t.dataset.quitcode && t.value) { send({ t: "quittieren", id: Number(t.dataset.quitcode), code: t.value }); return; }
+  if (t.dataset.pick && modal) {
+    t.checked ? modal.sel.add(t.value) : modal.sel.delete(t.value);
+    return renderModal();
+  }
+  if (t.id === "nSw" && modal) {
+    modal.stichwort = t.value;
+    const v = aaoVorschlag(t.value);
+    modal.sel = v.sel; modal.fehlt = v.fehlt;
+    return renderModal();
+  }
+  if (t.dataset.crew === "fzf") { modal.crew.fzf = t.value; modal.crew.bes.delete(t.value); return renderModal(); }
+  if (t.dataset.crew === "bes") { t.checked ? modal.crew.bes.add(t.value) : modal.crew.bes.delete(t.value); return renderModal(); }
+  if (t.id === "fnTyp") { modal.typ2 = t.value; return renderModal(); }
+});
+
+document.addEventListener("input", (ev) => {
+  const t = ev.target;
+  if (t.id === "crewQ" && modal) { modal.q = t.value.trim().toLowerCase(); renderModal(); }
+  if (t.id === "fnKen") $("fnPrev").textContent = `Funkrufname: ${cfg.funkruf} ${$("fnTyp").value} ${t.value.trim() || "…"}`;
+});
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && modal) return closeModal();
+  if (modal || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (view === "fz" && /^[0-9]$/.test(ev.key)) {
+    const f = meinFz();
+    if (f && f.fzf === ich.id) send({ t: "status", fz: f.id, s: Number(ev.key) });
+  }
+});
+
+// Uhr und relative Zeiten
+setInterval(() => { $("clock").textContent = new Date().toLocaleTimeString("de-DE", { timeZone: TZ }); }, 1000);
+setInterval(() => { if (S && !modal) render(); }, 20000);
+connect();
+</script>
+</body>
+</html>
