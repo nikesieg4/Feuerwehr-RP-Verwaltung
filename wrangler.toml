@@ -30,9 +30,9 @@ class_name = "Gateway"
 tag = "v1"
 new_sqlite_classes = ["Gateway"]
 
-# database_id wird beim ersten Deploy automatisch angelegt und eingetragen (siehe .github/workflows/deploy.yml)
+# D1-Datenbank (beim ersten Deploy automatisch angelegt)
 [[d1_databases]]
 binding = "DB"
 database_name = "feuerwehr-rp-verwaltung"
-database_id = "AUTO"
+database_id = "4184ff0c-6aa9-48fe-8673-6e1de12bd826"
 migrations_dir = "migrations"
