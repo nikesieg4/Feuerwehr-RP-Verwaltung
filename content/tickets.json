@@ -1,0 +1,29 @@
+{
+  "_hinweis": "Ticket-Arten (max. 25). id nicht ändern, wenn schon Tickets existieren. Kategorie pro Art: /einstellungen ticket-kategorie. Panel-Text: content/ticket-panel.md.",
+  "arten": [
+    {
+      "id": "allgemein",
+      "name": "Allgemeine Frage",
+      "emoji": "❓",
+      "beschreibung": "Fragen rund um die Feuerwehr."
+    },
+    {
+      "id": "beschwerde",
+      "name": "Beschwerde",
+      "emoji": "📮",
+      "beschreibung": "Beschwerde über ein Mitglied oder einen Einsatz."
+    },
+    {
+      "id": "leitung",
+      "name": "Leitung",
+      "emoji": "👑",
+      "beschreibung": "Anliegen an die Kreisbranddirektion."
+    },
+    {
+      "id": "lehrgang",
+      "name": "Lehrgang / Ausbildung",
+      "emoji": "🎓",
+      "beschreibung": "Fragen zu Ausbildungen und Lehrgängen."
+    }
+  ]
+}

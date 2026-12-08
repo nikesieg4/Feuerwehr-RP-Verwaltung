@@ -1,0 +1,22 @@
+{
+  "_hinweis": "Dienstgrade von unten nach oben. 'kurz' muss genau so am Anfang des Rollennamens stehen wie auf dem Server (z. B. Rolle 'BM » [Brandmeister]' → kurz 'BM'). 'laufbahn' ist der Name der Trenner-Rolle, die der Bot zusätzlich vergibt.",
+  "raenge": [
+    { "kurz": "BMA", "name": "Brandmeisteranwärter", "laufbahn": "• Mittlerer Dienst •" },
+    { "kurz": "BM", "name": "Brandmeister", "laufbahn": "• Mittlerer Dienst •" },
+    { "kurz": "OBM", "name": "Oberbrandmeister", "laufbahn": "• Mittlerer Dienst •" },
+    { "kurz": "HBM", "name": "Hauptbrandmeister", "laufbahn": "• Mittlerer Dienst •" },
+    { "kurz": "BIA", "name": "Brandinspektoranwärter", "laufbahn": "• Gehobener Dienst •" },
+    { "kurz": "BI", "name": "Brandinspektor", "laufbahn": "• Gehobener Dienst •" },
+    { "kurz": "BOI", "name": "Brandoberinspektor", "laufbahn": "• Gehobener Dienst •" },
+    { "kurz": "BAM", "name": "Brandamtsmann", "laufbahn": "• Gehobener Dienst •" },
+    { "kurz": "BAR", "name": "Brandamtsrat", "laufbahn": "• Gehobener Dienst •" },
+    { "kurz": "BOAR", "name": "Brandoberamtsrat", "laufbahn": "• Gehobener Dienst •" },
+    { "kurz": "BRef", "name": "Brandreferendar", "laufbahn": "• Höherer Dienst •" },
+    { "kurz": "BR", "name": "Brandrat", "laufbahn": "• Höherer Dienst •" },
+    { "kurz": "BOR", "name": "Brandoberrat", "laufbahn": "• Höherer Dienst •" },
+    { "kurz": "BD", "name": "Branddirektor", "laufbahn": "• Höherer Dienst •" },
+    { "kurz": "AL-EB", "name": "Abteilungsleiter Einsatzbetrieb", "laufbahn": "• Höherer Dienst •" },
+    { "kurz": "KBD-V", "name": "Stv. Kreisbranddirektor", "laufbahn": "• Höherer Dienst •" },
+    { "kurz": "KBD", "name": "Kreisbranddirektor", "laufbahn": "• Höherer Dienst •" }
+  ]
+}

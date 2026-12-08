@@ -1,0 +1,38 @@
+name = "feuerwehr-rp-verwaltung"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Markdown-Dateien aus content/ werden als Text in den Bot eingebaut.
+[[rules]]
+type = "Text"
+globs = ["**/*.md"]
+fallthrough = true
+
+# Alle 15 Minuten: Online-Status prüfen (ohne Datenbank).
+# Zur vollen Stunde zusätzlich: Wochenwechsel, abgelaufene Warns und Abmeldungen.
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+# Nicht geheim. Der Bot-Token kommt NUR als Secret (GitHub -> Cloudflare).
+# Aus dem Discord Developer Portal → General Information:
+DISCORD_APPLICATION_ID = "HIER_APPLICATION_ID"
+DISCORD_PUBLIC_KEY = "HIER_PUBLIC_KEY"
+# Server "Berufsfeuerwehr I Neustadt RP"
+DISCORD_GUILD_ID = "1506205676136038491"
+
+# Hält den Bot "Online" (Verbindung zum Discord-Gateway)
+[[durable_objects.bindings]]
+name = "GATEWAY"
+class_name = "Gateway"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Gateway"]
+
+# database_id wird beim ersten Deploy automatisch angelegt und eingetragen (siehe .github/workflows/deploy.yml)
+[[d1_databases]]
+binding = "DB"
+database_name = "feuerwehr-rp-verwaltung"
+database_id = "AUTO"
+migrations_dir = "migrations"

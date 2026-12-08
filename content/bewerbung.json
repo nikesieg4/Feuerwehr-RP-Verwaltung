@@ -1,0 +1,104 @@
+{
+  "_hinweis": "Bewerbung für die Berufsfeuerwehr. Discord zeigt je 5 Fragen pro Formular-Teil (15 Fragen = 3 Teile). Jede Frage max. 45 Zeichen. id nicht ändern, wenn schon Bewerbungen existieren. optional: true = darf leer bleiben.",
+  "bereiche": [
+    {
+      "id": "bf",
+      "name": "Berufsfeuerwehr",
+      "emoji": "🚒",
+      "beschreibung": "Bewerbung als Brandmeisteranwärter bei der Berufsfeuerwehr Neustadt.",
+      "fragen": [
+        {
+          "id": "name",
+          "frage": "Wie lautet dein Ingame-Name (RP)?",
+          "typ": "kurz",
+          "max": 50
+        },
+        {
+          "id": "alter",
+          "frage": "Wie alt bist du?",
+          "typ": "kurz",
+          "max": 3
+        },
+        {
+          "id": "roblox",
+          "frage": "Wie lautet dein Roblox-Name?",
+          "typ": "kurz",
+          "max": 50
+        },
+        {
+          "id": "dabei",
+          "frage": "Seit wann spielst du auf Neustadt RP?",
+          "typ": "kurz",
+          "max": 100
+        },
+        {
+          "id": "aktiv",
+          "frage": "Wie viele Stunden pro Woche bist du aktiv?",
+          "typ": "kurz",
+          "max": 100
+        },
+        {
+          "id": "erfahrung",
+          "frage": "Hast du Feuerwehr-/RP-Erfahrung? Welche?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "warum",
+          "frage": "Warum möchtest du zur Berufsfeuerwehr?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "staerken",
+          "frage": "Was sind deine Stärken und Schwächen?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "status",
+          "frage": "Was bedeuten FMS-Status 3 und 4?",
+          "typ": "kurz",
+          "max": 200
+        },
+        {
+          "id": "ablauf",
+          "frage": "Wie läuft ein Brandeinsatz bei dir ab?",
+          "typ": "lang",
+          "max": 1000
+        },
+        {
+          "id": "rettungsgasse",
+          "frage": "Was tust du bei Rettungsgasse-Verstoß?",
+          "typ": "lang",
+          "max": 600
+        },
+        {
+          "id": "funk",
+          "frage": "Wie verhältst du dich im Funk?",
+          "typ": "lang",
+          "max": 600
+        },
+        {
+          "id": "regeln",
+          "frage": "Hast du das Regelwerk gelesen (Ja/Nein)?",
+          "typ": "kurz",
+          "max": 10
+        },
+        {
+          "id": "andere",
+          "frage": "Bist du in einer anderen Fraktion? Welche?",
+          "typ": "kurz",
+          "max": 200
+        },
+        {
+          "id": "sonst",
+          "frage": "Möchtest du uns noch etwas mitteilen?",
+          "typ": "lang",
+          "max": 1000,
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

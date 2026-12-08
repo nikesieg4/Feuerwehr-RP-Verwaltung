@@ -1,0 +1,31 @@
+{
+  "_hinweis": "Ausbildungen, Lehrgänge und Führerscheine. 'kurz' steht auf dem Server in eckigen Klammern am Anfang der Rolle (z. B. '[MA] Maschinist' → kurz 'MA'). Bei 'bestanden' vergibt der Bot diese Rolle.",
+  "ausbildungen": [
+    { "kurz": "PRAKT", "name": "Praktikant", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "TM", "name": "Truppmann", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "TF", "name": "Truppführer", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "MA", "name": "Maschinist", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "FzF", "name": "Fahrzeugführer", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "ZF", "name": "Zugführer", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "EL-C", "name": "Einsatzleiter C Dienst", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "EL-B", "name": "Einsatzleiter B Dienst", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "ANT", "name": "Atemschutz Notfall Training", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "RA", "name": "Rettungsassistent", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "RS", "name": "Rettungssanitäter", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "NFS", "name": "Notfallsanitäter", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "NA", "name": "Notarzt", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "LNA", "name": "Leitender Notarzt", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "OrgL", "name": "Organisationsleiter Rettungsdienst", "gruppe": "Wichtige Ausbildungen" },
+    { "kurz": "FS1", "name": "Führerschein 1 (PKW)", "gruppe": "Führerscheine" },
+    { "kurz": "FS2", "name": "Führerschein 2 (LKW)", "gruppe": "Führerscheine" },
+    { "kurz": "FS3", "name": "Führerschein 3 (PKW mit Anhänger)", "gruppe": "Führerscheine" },
+    { "kurz": "FS4", "name": "Führerschein 4 (LKW mit Anhänger)", "gruppe": "Führerscheine" },
+    { "kurz": "FS5", "name": "Führerschein 5 (Sonderfahrzeuge)", "gruppe": "Führerscheine" },
+    { "kurz": "PSNV", "name": "Psychosoziale Notfallversorgung", "gruppe": "Ausbildungen" },
+    { "kurz": "FTR", "name": "Fortgeschrittene Technische Rettung", "gruppe": "Ausbildungen" },
+    { "kurz": "DEKON", "name": "Dekon P/G Ausbildung", "gruppe": "Ausbildungen" },
+    { "kurz": "ITW", "name": "Intensivtransport Lehrgang", "gruppe": "Ausbildungen" },
+    { "kurz": "ABC", "name": "Gefahrstoff Lehrgang", "gruppe": "Ausbildungen" },
+    { "kurz": "UAS", "name": "Drohneneinheit", "gruppe": "Ausbildungen" }
+  ]
+}

@@ -1,0 +1,75 @@
+# 🚒 Zentraler Service IT Automatisierung
+
+Discord-Bot für die **Berufsfeuerwehr Neustadt RP** (Notruf Hamburg). Läuft auf **Cloudflare Workers** (kein eigener Server) und wird bei **jedem Push auf `main`** automatisch aktualisiert. Aufbau wie der Neustadt-Verwaltungsbot.
+
+## Was der Bot kann
+
+| Bereich | Was passiert |
+|---|---|
+| 🗂️ **Personal-Panel** | Panel im Höheren Dienst mit Knöpfen: Einstellen, Uprank, Downrank, Warn, Teamkick, Ausbildung, Akten-Eintrag, Dienstnummer, Akte ansehen. Erst Aktion, dann Mitglied wählen, dann Formular. Alles auch als `/personal …`. |
+| 🔢 **Dienstnummern** | Format `1100/[Fahrzeug]/[DN]`, im Discord `1100/n/a/15`. Beim Einstellen automatisch die nächste freie ab 11 oder eine Wunschnummer. **1–10 sind reserviert** und nur von Administratoren vergebbar. Standard bis 100, erweiterbar mit `/einstellungen dienstnummer-limit`. Nickname wird automatisch `1100/n/a/15 \| Name`. Bei Teamkick wird die Nummer frei. Die Fahrzeugnummer ist schon in der Datenbank für Webseite/Dispo vorgesehen. |
+| ⬆️⬇️ **Up-/Downranks** | Nächster Dienstgrad oder Wunsch-Dienstgrad. Setzt die Rang-Rolle und die Laufbahn-Rolle (`• Mittlerer/Gehobener/Höherer Dienst •`), entfernt die alte. Nicht-Admins können nur Personen unter sich bearbeiten und höchstens bis einen Rang unter sich befördern. Log + DM. |
+| ⚠️ **Teamwarns** | Mit Dauer in Tagen. Ab **3 aktiven Warns** wird die eingestellte Rolle (Höherer Dienst) gepingt. Abgelaufene Warns werden stündlich automatisch deaktiviert. `/personal warn-entfernen`. |
+| 🚪 **Teamkick** | Entfernt alle Rollen, die der Bot entfernen kann, setzt den Nickname zurück, beendet die Schicht, gibt die Dienstnummer frei. Optional bekommt die Person danach eine Rolle (`/einstellungen rolle`). |
+| 📁 **Personalakten** | Wie beim Polis-Bot: ein Forum-Post pro Mitglied mit Übersicht (Stammdaten, aktive Warns, Ausbildungen, Zähler, letzte Einträge). Jeder Eintrag wird darunter gepostet. Knopf „Alle Einträge anzeigen“ zum Blättern. |
+| 🎓 **Ausbildungen** | `/ausbildung eintragen` (mit Suche), bestanden = Rolle `[KÜRZEL] …`. `/ausbildung entziehen`. Lehrgang-Antrag-Panel: Mitglieder wählen einen Lehrgang, Ausbilder übernehmen per Knopf. |
+| ⏱️ **Schichten** | Schicht-Panel (Start, Pause, Ende, Ansehen), Wochen-Quoten, Leaderboard. |
+| 🏖️ **Abmeldungen** | Panel mit Formular (von, bis, Grund), endet automatisch, „Vorzeitig zurück“-Knopf, `/abmeldung liste`. |
+| 🎫 **Tickets** | Allgemein, Beschwerde, Leitung, Lehrgang. Privater Kanal, Übernehmen, Schließen, Protokoll. |
+| 🪪 **Bewerbungen** | 15 Fragen in 3 Teilen, Annehmen/Ablehnen mit DM. |
+| ↕️ **Listen** | `/posten was:Dienstnummern-Liste` und `Rangordnung` – aktualisieren sich bei jeder Änderung von selbst. |
+
+**Datenbank sparsam:** Einstellungen werden 60 Sekunden zwischengespeichert, Rollen kommen von Discord (nicht aus D1), Lehrgang-Anträge brauchen gar keine Datenbank. Der Cron läuft alle 15 Minuten nur für den Online-Status; zur vollen Stunde macht er 3 kleine Abfragen (Wochenwechsel, abgelaufene Warns, abgelaufene Abmeldungen). Das Leaderboard wird nur bei Schicht-Aktionen neu berechnet.
+
+## Texte und Listen ändern (ohne Programmieren)
+
+Alles im Ordner [`content/`](content):
+- `raenge.json` – Dienstgrade von unten nach oben (Kürzel = Anfang des Rollennamens, z. B. `BM »`)
+- `ausbildungen.json` – Ausbildungen (Kürzel = `[MA]` am Anfang der Rolle)
+- `bewerbung.json` – die 15 Bewerbungsfragen (je max. 45 Zeichen)
+- `tickets.json`, `ticket-panel.md` – Ticketarten und Panel-Text
+
+## Einrichtung (einmalig)
+
+1. **Discord Developer Portal** → Anwendung „Zentraler Service IT Automatisierung“:
+   - *General Information*: **Application ID** und **Public Key** in [`wrangler.toml`](wrangler.toml) eintragen.
+   - *Bot*: **Reset Token** → Token kopieren. **Server Members Intent** einschalten.
+   - Einladen mit: `https://discord.com/oauth2/authorize?client_id=APPLICATION_ID&scope=bot+applications.commands&permissions=8` (die Rolle hat auf dem Server ohnehin Administrator).
+2. **GitHub → Settings → Secrets and variables → Actions**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DISCORD_BOT_TOKEN` (wie beim Verwaltungsbot; der Cloudflare-Token braucht *Workers* und *D1 Edit*).
+3. Push auf `main` → der Deploy legt die D1-Datenbank beim ersten Mal selbst an, spielt den Bot aus und registriert die Befehle.
+4. Cloudflare → *Workers & Pages → feuerwehr-rp-verwaltung* → URL kopieren → Discord Developer Portal → **Interactions Endpoint URL** → speichern.
+5. Im Discord (als Admin):
+```
+/einstellungen pruefen                                         (findet der Bot alle Rang- und Ausbildungsrollen?)
+/einstellungen berechtigung bereich:Personal rolle:@• Höherer Dienst •
+/einstellungen berechtigung bereich:Ausbildungen rolle:@Ausbilder
+/einstellungen berechtigung bereich:Ausbildungen rolle:@Leitender Ausbilder
+/einstellungen berechtigung bereich:Tickets & Bewerbungen rolle:@• Höherer Dienst •
+/einstellungen rolle zweck:Ping ab 3 Warns rolle:@• Höherer Dienst •
+/einstellungen kanal zweck:Forum Personalakten kanal:#mitarbeiter-akten
+/einstellungen kanal zweck:Rang-Log kanal:#rang-log
+/einstellungen kanal zweck:Warn-/Teamkick-Log kanal:#moderation
+/einstellungen kanal zweck:Ausbildungs-Log kanal:#bot-log
+/einstellungen kanal zweck:Ticket-/Bewerbungs-Log kanal:#bewerbungen (Logging)
+/einstellungen kanal zweck:Bewerbungen prüfen kanal:#bewerbungs-feedback
+/einstellungen kanal zweck:Lehrgang-Anträge kanal:#…  (privater Ausbilder-Kanal)
+/einstellungen kanal zweck:Abmeldungen kanal:#abmeldungen
+/einstellungen ticket-kategorie kategorie:TICKETS
+
+/posten was:Personal-Panel        (in #personal-panel)
+/posten was:Schicht-Panel         (in #dienstplan)   danach dort: /schicht leaderboard
+/posten was:Abmeldungs-Panel      (in #abmeldungen)
+/posten was:Lehrgang-Antrag-Panel (in #lehrgang-antrag)
+/posten was:Ticket-Panel          (in #ticket-support)
+/posten was:Bewerbungs-Panel      (in #bewerbungen)
+/posten was:Dienstnummern-Liste   (in #dienstnummern)
+/posten was:Rangordnung           (in #rangordnung)
+```
+
+## Entwicklung
+
+```bash
+npm install
+npm run typecheck
+npx wrangler dev
+```
