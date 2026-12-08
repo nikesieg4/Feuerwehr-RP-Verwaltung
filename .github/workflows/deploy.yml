@@ -64,10 +64,11 @@ jobs:
       - name: Bot-Secrets an Cloudflare übergeben
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
         run: |
           node -e '
             const s = {};
-            for (const k of ["DISCORD_BOT_TOKEN"]) if (process.env[k]) s[k] = process.env[k];
+            for (const k of ["DISCORD_BOT_TOKEN", "DISCORD_CLIENT_SECRET"]) if (process.env[k]) s[k] = process.env[k];
             require("fs").writeFileSync("/tmp/secrets.json", JSON.stringify(s));
             console.log("Secrets:", Object.keys(s).join(", ") || "keine");
           '

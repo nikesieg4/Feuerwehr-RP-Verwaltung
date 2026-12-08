@@ -21,7 +21,7 @@ export async function handleEinstellungen(env: Env, i: Interaction): Promise<Res
     const lines = Object.entries(CONFIG_KEYS).map(([k, label]) => `**${label}:** ${k === "nickname" ? (cfg.nickname === "aus" ? "`aus`" : "`an`") : k === "dn_max" ? `\`${cfg.dn_max || 100}\`` : fmt(k, cfg[k], guildId)}`);
     const rechte = (Object.keys(BEREICH_RECHTE) as RechteBereich[]).map((b) => {
       const r = rolesOf(cfg, b);
-      return `**${BEREICH_RECHTE[b]}:** ${r.length ? r.map((x) => `<@&${x}>`).join(" ") : b === "schicht" ? "alle" : "*nur Admins*"}`;
+      return `**${BEREICH_RECHTE[b]}:** ${r.length ? r.map((x) => `<@&${x}>`).join(" ") : b === "schicht" ? "alle" : b === "leitstelle" ? "*nur feste Leitstellen-Rolle*" : "*nur Admins*"}`;
     });
     const cats = TICKET_ARTEN.map((t) => `${t.emoji ?? ""} ${t.name}: ${cfg[`ticket_kategorie_${t.id}`] ? `<#${cfg[`ticket_kategorie_${t.id}`]}>` : "*Standard*"}`);
     return reply({

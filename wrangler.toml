@@ -5,7 +5,7 @@ compatibility_date = "2026-11-01"
 # Markdown-Dateien aus content/ werden als Text in den Bot eingebaut.
 [[rules]]
 type = "Text"
-globs = ["**/*.md"]
+globs = ["**/*.md", "**/*.html"]
 fallthrough = true
 
 # Alle 15 Minuten: Online-Status prüfen (ohne Datenbank).
@@ -20,15 +20,26 @@ DISCORD_APPLICATION_ID = "1564641901481566248"
 DISCORD_PUBLIC_KEY = "af6540a292dfe6b822f8baa6d8adfb49c85c9a3772dba6160903c462659fe557"
 # Server "Berufsfeuerwehr I Neustadt RP"
 DISCORD_GUILD_ID = "1506205676136038491"
+# Rolle "Leitstelle" für das Dispositionssystem (/dispo)
+DISPO_LEITSTELLE_ROLE = "1506695785549664377"
 
 # Hält den Bot "Online" (Verbindung zum Discord-Gateway)
 [[durable_objects.bindings]]
 name = "GATEWAY"
 class_name = "Gateway"
 
+# Dispositionssystem: Live-Status, Meldungen und Einsätze (eigener Speicher, nicht D1)
+[[durable_objects.bindings]]
+name = "DISPO"
+class_name = "Dispo"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Gateway"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Dispo"]
 
 # D1-Datenbank (beim ersten Deploy automatisch angelegt)
 [[d1_databases]]

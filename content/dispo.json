@@ -1,0 +1,30 @@
+{
+  "_hinweis": "Einstellungen für das Dispositionssystem (Website /dispo). 'funkruf' steht vor jedem Funkrufnamen: 'Florian Neustadt' + 'LHF' + '1100/1'. 'fahrzeugtypen' ist die Auswahl beim Anlegen eines Fahrzeugs. Bei 'stichworte' ist 'aao' die Alarm- und Ausrückeordnung: Diese Fahrzeugtypen schlägt das System beim Alarmieren vor (die Leitstelle kann es ändern).",
+  "funkruf": "Florian Neustadt",
+  "fahrzeugtypen": ["LHF", "HLF", "LF", "TLF", "DLK", "RW", "GW-G", "Dekon-P", "WLF", "UAS", "KdoW", "ELW 1", "ELW 2", "RTW", "NEF", "ITW", "KdoW-OrgL"],
+  "stichworte": [
+    { "gruppe": "Brand", "kurz": "B:Klein", "text": "Kleinbrand (Mülleimer, Container, PKW)", "aao": ["LHF"] },
+    { "gruppe": "Brand", "kurz": "B:Rauch", "text": "Rauchentwicklung unklar", "aao": ["LHF", "DLK"] },
+    { "gruppe": "Brand", "kurz": "B:BMA", "text": "Brandmeldeanlage ausgelöst", "aao": ["LHF", "LHF", "DLK"] },
+    { "gruppe": "Brand", "kurz": "B:Whg", "text": "Brand in Wohnung", "aao": ["LHF", "LHF", "DLK", "RTW"] },
+    { "gruppe": "Brand", "kurz": "B:Mensch", "text": "Brand, Menschenleben in Gefahr", "aao": ["LHF", "LHF", "DLK", "ELW 1", "RTW", "NEF"] },
+    { "gruppe": "Brand", "kurz": "B:Gebäude", "text": "Brand Gebäude / Gewerbe", "aao": ["LHF", "LHF", "DLK", "TLF", "ELW 1", "RTW"] },
+    { "gruppe": "Brand", "kurz": "B:Groß", "text": "Großbrand", "aao": ["LHF", "LHF", "LHF", "DLK", "TLF", "WLF", "ELW 2", "KdoW", "RTW", "NEF"] },
+    { "gruppe": "Brand", "kurz": "B:Wald", "text": "Wald- / Flächenbrand", "aao": ["LHF", "TLF", "TLF", "UAS"] },
+    { "gruppe": "Technische Hilfe", "kurz": "TH:Klein", "text": "Kleine Hilfeleistung (Ölspur, Baum, Wasser)", "aao": ["LHF"] },
+    { "gruppe": "Technische Hilfe", "kurz": "TH:Tür", "text": "Türöffnung, Person hinter Tür", "aao": ["LHF", "RTW"] },
+    { "gruppe": "Technische Hilfe", "kurz": "TH:VU", "text": "Verkehrsunfall", "aao": ["LHF", "RTW"] },
+    { "gruppe": "Technische Hilfe", "kurz": "TH:VU-P", "text": "Verkehrsunfall, Person eingeklemmt", "aao": ["LHF", "RW", "RTW", "NEF", "ELW 1"] },
+    { "gruppe": "Technische Hilfe", "kurz": "TH:Höhe", "text": "Person in Höhe / Tiefe", "aao": ["LHF", "DLK", "RTW"] },
+    { "gruppe": "Technische Hilfe", "kurz": "TH:Wasser", "text": "Person im Wasser", "aao": ["LHF", "RTW", "NEF", "UAS"] },
+    { "gruppe": "Gefahrgut", "kurz": "ABC:1", "text": "Gefahrstoffaustritt", "aao": ["LHF", "GW-G", "ELW 1"] },
+    { "gruppe": "Gefahrgut", "kurz": "ABC:2", "text": "Gefahrstoff mit Verletzten", "aao": ["LHF", "LHF", "GW-G", "Dekon-P", "ELW 1", "RTW", "NEF"] },
+    { "gruppe": "Rettungsdienst", "kurz": "RD:1", "text": "Notfall", "aao": ["RTW"] },
+    { "gruppe": "Rettungsdienst", "kurz": "RD:2", "text": "Notfall mit Notarzt", "aao": ["RTW", "NEF"] },
+    { "gruppe": "Rettungsdienst", "kurz": "RD:Rea", "text": "Reanimation", "aao": ["RTW", "NEF", "LHF"] },
+    { "gruppe": "Rettungsdienst", "kurz": "RD:MANV", "text": "Massenanfall von Verletzten", "aao": ["RTW", "RTW", "RTW", "NEF", "KdoW-OrgL", "ELW 1", "LHF"] },
+    { "gruppe": "Rettungsdienst", "kurz": "RD:ITW", "text": "Intensivverlegung", "aao": ["ITW"] },
+    { "gruppe": "Sonstiges", "kurz": "SON:Pol", "text": "Unterstützung Polizei", "aao": ["LHF"] },
+    { "gruppe": "Sonstiges", "kurz": "SON:Erk", "text": "Erkundung", "aao": ["LHF"] }
+  ]
+}

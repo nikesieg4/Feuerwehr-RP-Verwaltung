@@ -2,6 +2,8 @@ import type { Env } from "./env";
 import { InteractionType, json, reply, ResponseType, type Interaction } from "./discord";
 import { verifyDiscordRequest } from "./verify";
 export { Gateway } from "./gateway";
+export { Dispo } from "./dispo/do";
+import { handleDispo } from "./dispo/routes";
 import { handleSchichtButton, scheduledLeaderboards, schichtCommand } from "./handlers/schicht";
 import { handlePosten } from "./handlers/posten";
 import { handleEinstellungen } from "./handlers/einstellungen";
@@ -23,6 +25,7 @@ export default {
         return Response.json({ fehler: String(err instanceof Error ? err.stack ?? err.message : err) }, { status: 500 });
       }
     }
+    if (url.pathname === "/dispo" || url.pathname.startsWith("/dispo/")) return handleDispo(req, env);
     if (req.method === "GET" && url.pathname === "/") {
       return new Response("Zentraler Service IT Automatisierung läuft ✅", { headers: { "content-type": "text/plain;charset=UTF-8" } });
     }

@@ -1,0 +1,453 @@
+import { DurableObject } from "cloudflare:workers";
+import type { Env } from "../env";
+import type { DispoUser } from "./auth";
+import { BEFEHLE, FAHRZEUGTYPEN, FUNKRUF, MELDE_STATUS, STATUS, STICHWORTE } from "./fms";
+
+/**
+ * Live-Betrieb des Dispositionssystems: ein Durable Object für den ganzen Server.
+ * Fahrzeuge, Status, Meldungen und Einsätze liegen im Speicher des Objekts (nicht in D1).
+ * Alle Browser hängen per WebSocket dran und bekommen jede Änderung sofort.
+ * D1 wird nur für die Personalliste gelesen (Auswahl Fahrzeugführer), höchstens alle 5 Minuten.
+ */
+
+export interface Fahrzeug {
+  id: string;
+  typ: string;
+  kennung: string; // "1100/1"
+  fzf: string | null; // User-ID Fahrzeugführer
+  besatzung: string[];
+  status: number;
+  statusSeit: number;
+  sprechwunsch: number | null; // 0 oder 5, bis die Leitstelle quittiert
+  einsatz: number | null;
+  alarm: boolean; // alarmiert, Status 3 steht noch aus
+  befehl: { code: string; at: number } | null;
+}
+
+export interface Einsatz {
+  nr: number;
+  nummer: string; // "261208-003"
+  stichwort: string;
+  text: string;
+  adresse: string;
+  meldung: string;
+  angelegt: number;
+  von: string;
+  fahrzeuge: string[]; // aktuell gebunden
+  alle: string[]; // jemals alarmiert
+  offen: boolean;
+  ende: number | null;
+  log: { at: number; text: string }[];
+}
+
+export interface Meldung {
+  id: number;
+  fz: string;
+  status: number;
+  at: number;
+  quittiert: { von: string; at: number; code: string } | null;
+}
+
+interface State {
+  fahrzeuge: Fahrzeug[];
+  einsaetze: Einsatz[];
+  meldungen: Meldung[];
+  personen: Record<string, string>; // User-ID → Anzeigename
+  zaehler: { tag: string; n: number; nr: number; meldung: number };
+}
+
+const LEER: State = { fahrzeuge: [], einsaetze: [], meldungen: [], personen: {}, zaehler: { tag: "", n: 0, nr: 0, meldung: 0 } };
+const MAX_ABGESCHLOSSEN = 30;
+const MAX_MELDUNGEN = 50;
+const PERSONAL_TTL = 5 * 60_000;
+
+type Msg = Record<string, any>;
+
+export class Dispo extends DurableObject<Env> {
+  private s: State = structuredClone(LEER);
+  private personal: { at: number; list: { id: string; name: string }[] } | null = null;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // Herzschlag der Browser beantworten, ohne das Objekt zu wecken
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+    ctx.blockConcurrencyWhile(async () => {
+      this.s = { ...structuredClone(LEER), ...((await ctx.storage.get<State>("state")) ?? {}) };
+    });
+  }
+
+  async fetch(req: Request): Promise<Response> {
+    if (req.headers.get("upgrade") !== "websocket") return new Response("WebSocket erwartet", { status: 426 });
+    const user = JSON.parse(req.headers.get("x-dispo-user") ?? "null") as DispoUser | null;
+    if (!user) return new Response("Nicht angemeldet", { status: 401 });
+
+    const pair = new WebSocketPair();
+    this.ctx.acceptWebSocket(pair[1]);
+    pair[1].serializeAttachment(user);
+    if (this.s.personen[user.id] !== user.name) {
+      this.s.personen[user.id] = user.name;
+      await this.save();
+    }
+    this.send(pair[1], {
+      t: "hallo",
+      ich: { id: user.id, name: user.name, ls: user.ls, wl: user.wl },
+      config: { funkruf: FUNKRUF, typen: FAHRZEUGTYPEN, stichworte: STICHWORTE, status: STATUS, befehle: BEFEHLE, melde: MELDE_STATUS },
+    });
+    this.send(pair[1], { t: "state", s: this.s, online: this.online() });
+    if (user.wl) this.send(pair[1], { t: "personal", list: await this.personalListe() });
+    this.broadcastOnline();
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
+    const user = ws.deserializeAttachment() as DispoUser;
+    if (user.exp < Date.now()) {
+      this.send(ws, { t: "abgelaufen" });
+      ws.close(4001, "Sitzung abgelaufen");
+      return;
+    }
+    let m: Msg;
+    try {
+      m = JSON.parse(typeof raw === "string" ? raw : new TextDecoder().decode(raw));
+    } catch {
+      return;
+    }
+    try {
+      const events = this.handle(user, m);
+      if (events === null) return;
+      await this.save();
+      this.broadcast({ t: "state", s: this.s, online: this.online() });
+      for (const e of events) this.broadcast(e);
+    } catch (err) {
+      this.send(ws, { t: "fehler", text: err instanceof Error ? err.message : String(err) });
+    }
+  }
+
+  async webSocketClose(ws: WebSocket) {
+    try {
+      ws.close();
+    } catch {
+      /* schon zu */
+    }
+    this.broadcastOnline(ws);
+  }
+
+  async webSocketError(ws: WebSocket) {
+    this.broadcastOnline(ws);
+  }
+
+  // ---------------------------------------------------------------------------
+
+  /** Führt eine Aktion aus. Gibt Ereignisse zurück (für Töne/Popups) oder null, wenn sich nichts geändert hat. */
+  private handle(u: DispoUser, m: Msg): Msg[] | null {
+    const now = Date.now();
+    const ev: Msg[] = [];
+
+    switch (m.t) {
+      case "status": {
+        const fz = this.fz(m.fz);
+        const s = Number(m.s);
+        if (!(s in STATUS)) throw new Error("Unbekannter Status.");
+        if (!u.ls && fz.fzf !== u.id) throw new Error("Nur der Fahrzeugführer kann den Status setzen.");
+        const funk = this.funk(fz);
+
+        if (MELDE_STATUS.includes(s)) {
+          // Sprechwunsch / Notruf: Status bleibt, Meldung geht an die Leitstelle
+          fz.sprechwunsch = s === 0 || fz.sprechwunsch !== 0 ? s : fz.sprechwunsch;
+          const offen = this.s.meldungen.find((x) => x.fz === fz.id && !x.quittiert);
+          if (offen) {
+            if (s === 0) offen.status = 0;
+          } else {
+            this.s.meldungen.unshift({ id: ++this.s.zaehler.meldung, fz: fz.id, status: s, at: now, quittiert: null });
+            this.s.meldungen = this.s.meldungen.slice(0, MAX_MELDUNGEN);
+          }
+          this.log(fz, `${funk}: Status ${s} (${STATUS[s].text})`, now);
+          ev.push({ t: "meldung", fz: fz.id, status: s });
+          return ev;
+        }
+
+        const alt = fz.status;
+        fz.status = s;
+        fz.statusSeit = now;
+        fz.befehl = null;
+        if (s === 3) fz.alarm = false;
+        this.log(fz, `${funk}: Status ${s} (${STATUS[s].text})${u.ls && fz.fzf !== u.id ? ` – gesetzt von Leitstelle` : ""}`, now);
+        // Status 1/2 nach einem Einsatz: Fahrzeug ist wieder frei
+        if ((s === 1 || s === 2) && fz.einsatz !== null && alt !== s) this.loese(fz, now, "wieder einsatzbereit");
+        if (s === 6 && fz.einsatz !== null) this.loese(fz, now, "nicht einsatzbereit");
+        ev.push({ t: "status", fz: fz.id, s });
+        return ev;
+      }
+
+      case "quittieren": {
+        this.ls(u);
+        const me = this.s.meldungen.find((x) => x.id === Number(m.id));
+        if (!me || me.quittiert) return null;
+        const code = m.code && m.code in BEFEHLE ? m.code : "J";
+        me.quittiert = { von: u.id, at: now, code };
+        const fz = this.s.fahrzeuge.find((f) => f.id === me.fz);
+        if (fz) {
+          fz.sprechwunsch = null;
+          fz.befehl = { code, at: now };
+          this.log(fz, `Leitstelle an ${this.funk(fz)}: ${code} (${BEFEHLE[code]})`, now);
+          ev.push({ t: "befehl", fz: fz.id, code });
+        }
+        return ev;
+      }
+
+      case "befehl": {
+        this.ls(u);
+        const fz = this.fz(m.fz);
+        if (!(m.code in BEFEHLE)) throw new Error("Unbekannter Befehl.");
+        fz.befehl = { code: m.code, at: now };
+        if (m.code === "J" && fz.sprechwunsch !== null) {
+          fz.sprechwunsch = null;
+          for (const x of this.s.meldungen) if (x.fz === fz.id && !x.quittiert) x.quittiert = { von: u.id, at: now, code: "J" };
+        }
+        if (m.code === "E" && fz.einsatz !== null) this.loese(fz, now, "einrücken");
+        this.log(fz, `Leitstelle an ${this.funk(fz)}: ${m.code} (${BEFEHLE[m.code]})`, now);
+        ev.push({ t: "befehl", fz: fz.id, code: m.code });
+        return ev;
+      }
+
+      case "fz_neu": {
+        this.wl(u);
+        const typ = String(m.typ ?? "").trim();
+        const kennung = String(m.kennung ?? "").trim().slice(0, 20);
+        if (!typ || !kennung) throw new Error("Typ und Kennung angeben (z. B. LHF und 1100/1).");
+        if (this.s.fahrzeuge.some((f) => f.typ === typ && f.kennung === kennung)) throw new Error("Dieses Fahrzeug gibt es schon.");
+        this.s.fahrzeuge.push({
+          id: crypto.randomUUID().slice(0, 8),
+          typ: typ.slice(0, 20),
+          kennung,
+          fzf: null,
+          besatzung: [],
+          status: 2,
+          statusSeit: now,
+          sprechwunsch: null,
+          einsatz: null,
+          alarm: false,
+          befehl: null,
+        });
+        this.sortiere();
+        return ev;
+      }
+
+      case "fz_loeschen": {
+        this.wl(u);
+        const fz = this.fz(m.fz);
+        if (fz.einsatz !== null) this.loese(fz, now, "außer Dienst");
+        this.s.fahrzeuge = this.s.fahrzeuge.filter((f) => f.id !== fz.id);
+        for (const x of this.s.meldungen) if (x.fz === fz.id && !x.quittiert) x.quittiert = { von: u.id, at: now, code: "–" };
+        return ev;
+      }
+
+      case "fz_besatzung": {
+        this.wl(u);
+        const fz = this.fz(m.fz);
+        const fzf = m.fzf ? String(m.fzf) : null;
+        const besatzung = [...new Set((Array.isArray(m.besatzung) ? m.besatzung : []).map(String))].filter((x) => x !== fzf).slice(0, 9);
+        // Niemand sitzt auf zwei Fahrzeugen
+        const neu = [fzf, ...besatzung].filter(Boolean) as string[];
+        for (const f of this.s.fahrzeuge) {
+          if (f.id === fz.id) continue;
+          if (f.fzf && neu.includes(f.fzf)) f.fzf = null;
+          f.besatzung = f.besatzung.filter((x) => !neu.includes(x));
+        }
+        fz.fzf = fzf;
+        fz.besatzung = besatzung;
+        for (const id of neu) if (!this.s.personen[id]) this.s.personen[id] = this.personal?.list.find((p) => p.id === id)?.name ?? id;
+        return ev;
+      }
+
+      case "einsatz_neu": {
+        this.ls(u);
+        const sw = STICHWORTE.find((x) => x.kurz === m.stichwort);
+        if (!sw) throw new Error("Stichwort auswählen.");
+        const adresse = String(m.adresse ?? "").trim().slice(0, 120);
+        if (!adresse) throw new Error("Einsatzort angeben.");
+        const tag = new Date(now).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }).replace(/-/g, "").slice(2);
+        if (this.s.zaehler.tag !== tag) this.s.zaehler = { ...this.s.zaehler, tag, n: 0 };
+        const e: Einsatz = {
+          nr: ++this.s.zaehler.nr,
+          nummer: `${tag}-${String(++this.s.zaehler.n).padStart(3, "0")}`,
+          stichwort: sw.kurz,
+          text: sw.text,
+          adresse,
+          meldung: String(m.meldung ?? "").trim().slice(0, 500),
+          angelegt: now,
+          von: u.id,
+          fahrzeuge: [],
+          alle: [],
+          offen: true,
+          ende: null,
+          log: [{ at: now, text: `Einsatz angelegt: ${sw.kurz} – ${adresse}` }],
+        };
+        this.s.einsaetze.unshift(e);
+        ev.push(...this.alarmiere(e, m.fahrzeuge, now));
+        return ev;
+      }
+
+      case "einsatz_alarm": {
+        this.ls(u);
+        const e = this.einsatz(m.nr);
+        ev.push(...this.alarmiere(e, m.fahrzeuge, now));
+        return ev;
+      }
+
+      case "einsatz_entfernen": {
+        this.ls(u);
+        const e = this.einsatz(m.nr);
+        const fz = this.fz(m.fz);
+        if (fz.einsatz !== e.nr) return null;
+        this.loese(fz, now, "von Leitstelle entfernt");
+        return ev;
+      }
+
+      case "einsatz_notiz": {
+        this.ls(u);
+        const e = this.einsatz(m.nr);
+        const text = String(m.text ?? "").trim().slice(0, 300);
+        if (!text) return null;
+        e.log.push({ at: now, text: `Notiz: ${text}` });
+        return ev;
+      }
+
+      case "einsatz_ende": {
+        this.ls(u);
+        const e = this.einsatz(m.nr);
+        for (const id of [...e.fahrzeuge]) {
+          const fz = this.s.fahrzeuge.find((f) => f.id === id);
+          if (fz) this.loese(fz, now, "Einsatz beendet");
+        }
+        e.offen = false;
+        e.ende = now;
+        e.log.push({ at: now, text: "Einsatz abgeschlossen" });
+        const offen = this.s.einsaetze.filter((x) => x.offen);
+        const zu = this.s.einsaetze.filter((x) => !x.offen).slice(0, MAX_ABGESCHLOSSEN);
+        this.s.einsaetze = [...offen, ...zu];
+        return ev;
+      }
+    }
+    return null;
+  }
+
+  private alarmiere(e: Einsatz, ids: unknown, now: number): Msg[] {
+    if (!e.offen) throw new Error("Der Einsatz ist schon abgeschlossen.");
+    const list = (Array.isArray(ids) ? ids : []).map(String);
+    const ev: Msg[] = [];
+    for (const id of list) {
+      const fz = this.s.fahrzeuge.find((f) => f.id === id);
+      if (!fz || fz.einsatz === e.nr) continue;
+      if (fz.einsatz !== null) this.loese(fz, now, `umdisponiert zu ${e.nummer}`);
+      fz.einsatz = e.nr;
+      fz.alarm = true;
+      fz.befehl = null;
+      e.fahrzeuge.push(fz.id);
+      if (!e.alle.includes(fz.id)) e.alle.push(fz.id);
+      e.log.push({ at: now, text: `${this.funk(fz)} alarmiert` });
+      ev.push({ t: "alarm", fz: fz.id, nr: e.nr });
+    }
+    return ev;
+  }
+
+  /** Fahrzeug aus seinem Einsatz lösen. */
+  private loese(fz: Fahrzeug, now: number, grund: string) {
+    const e = this.s.einsaetze.find((x) => x.nr === fz.einsatz);
+    if (e) {
+      e.fahrzeuge = e.fahrzeuge.filter((x) => x !== fz.id);
+      e.log.push({ at: now, text: `${this.funk(fz)} frei (${grund})` });
+    }
+    fz.einsatz = null;
+    fz.alarm = false;
+  }
+
+  private log(fz: Fahrzeug, text: string, now: number) {
+    const e = fz.einsatz !== null ? this.s.einsaetze.find((x) => x.nr === fz.einsatz) : null;
+    if (e) e.log.push({ at: now, text });
+  }
+
+  private sortiere() {
+    this.s.fahrzeuge.sort((a, b) => a.kennung.localeCompare(b.kennung, "de", { numeric: true }) || a.typ.localeCompare(b.typ));
+  }
+
+  private funk(fz: Fahrzeug) {
+    return `${fz.typ} ${fz.kennung}`;
+  }
+
+  private fz(id: unknown): Fahrzeug {
+    const fz = this.s.fahrzeuge.find((f) => f.id === id);
+    if (!fz) throw new Error("Fahrzeug nicht gefunden.");
+    return fz;
+  }
+
+  private einsatz(nr: unknown): Einsatz {
+    const e = this.s.einsaetze.find((x) => x.nr === Number(nr));
+    if (!e) throw new Error("Einsatz nicht gefunden.");
+    return e;
+  }
+
+  private ls(u: DispoUser) {
+    if (!u.ls) throw new Error("Nur die Leitstelle darf das.");
+  }
+
+  private wl(u: DispoUser) {
+    if (!u.wl) throw new Error("Nur Leitstelle oder Wachleitung dürfen das.");
+  }
+
+  private async save() {
+    await this.ctx.storage.put("state", this.s);
+  }
+
+  private async personalListe() {
+    if (this.personal && Date.now() - this.personal.at < PERSONAL_TTL) return this.personal.list;
+    try {
+      const { results } = await this.env.DB.prepare(
+        "SELECT user_id, name, dienstnummer FROM personal WHERE guild_id = ? AND status = 'aktiv' ORDER BY dienstnummer",
+      ).bind(this.env.DISCORD_GUILD_ID).all<{ user_id: string; name: string; dienstnummer: number | null }>();
+      const list = results.map((r) => ({ id: r.user_id, name: r.dienstnummer ? `${r.dienstnummer} | ${r.name}` : r.name }));
+      this.personal = { at: Date.now(), list };
+      return list;
+    } catch (err) {
+      console.error(err);
+      return this.personal?.list ?? [];
+    }
+  }
+
+  private online(except?: WebSocket): string[] {
+    const ids = new Set<string>();
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws === except) continue;
+      try {
+        ids.add((ws.deserializeAttachment() as DispoUser).id);
+      } catch {
+        /* egal */
+      }
+    }
+    return [...ids];
+  }
+
+  private broadcastOnline(except?: WebSocket) {
+    this.broadcast({ t: "online", online: this.online(except) }, except);
+  }
+
+  private send(ws: WebSocket, m: Msg) {
+    try {
+      ws.send(JSON.stringify(m));
+    } catch {
+      /* Verbindung weg */
+    }
+  }
+
+  private broadcast(m: Msg, except?: WebSocket) {
+    const raw = JSON.stringify(m);
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws === except) continue;
+      try {
+        ws.send(raw);
+      } catch {
+        /* Verbindung weg */
+      }
+    }
+  }
+}
