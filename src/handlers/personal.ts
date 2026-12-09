@@ -211,7 +211,9 @@ async function applyMember(
   }
   member.roles = next;
 }
-const nickFor = (p: Pick<Person, "dienstnummer" | "fahrzeug" | "name">) => `${dnText(p)} | ${p.name}`;
+/** Nickname = Dienstnummer + normaler Discord-Name (der Akten-Name ist der Roblox-Name). */
+const discordName = (m: Member) => m.user.global_name || m.user.username;
+const nickFor = (p: Pick<Person, "dienstnummer" | "fahrzeug">, m: Member) => `${dnText(p)} | ${discordName(m)}`;
 
 // ---------------------------------------------------------------- Rechte
 
@@ -259,7 +261,7 @@ function parseNumber(v: unknown): number | null {
 export async function einstellen(env: Env, guildId: string, actor: Actor, uid: string, o: { name: string; dienstnummer?: unknown; rang?: string }): Promise<string> {
   const cfg = await getConfig(env, guildId);
   const name = o.name.trim().slice(0, 40);
-  if (!name) throw new Error("Bitte einen Ingame-Namen angeben.");
+  if (!name) throw new Error("Bitte den Roblox-Namen angeben.");
   const rIdx = o.rang ? rangIndex(o.rang) : 0;
   if (rIdx < 0) throw new Error(`Unbekannter Dienstgrad „${o.rang}“. Möglich: ${RAENGE.map((r) => r.kurz).join(", ")}`);
   const [existing, member, roles] = await Promise.all([getPerson(env, guildId, uid), getMember(env, guildId, uid), guildRoles(env, guildId)]);
@@ -280,7 +282,7 @@ export async function einstellen(env: Env, guildId: string, actor: Actor, uid: s
   ).bind(guildId, uid, name, dn, rang, now, now).run();
   const p: Person = { guild_id: guildId, user_id: uid, name, dienstnummer: dn, fahrzeug: existing?.fahrzeug ?? null, rang, status: "aktiv", eintritt: now, akte_thread_id: existing?.akte_thread_id ?? null, updated_at: now };
 
-  await applyMember(env, guildId, cfg, member, roles, rang, nickFor(p), `Eingestellt von ${actor.name}`);
+  await applyMember(env, guildId, cfg, member, roles, rang, nickFor(p, member), `Eingestellt von ${actor.name}`);
   const e = await addEintrag(env, guildId, uid, { typ: "einstellung", titel: `Eingestellt als ${rang} » ${rangName(rang)}`, text: `Dienstnummer \`${dnText(p)}\``, von: actor.id });
   await syncAkte(env, cfg, p, { neu: e, rename: true, member });
   await postLog(env, cfg.rang_log, {
@@ -423,7 +425,7 @@ export async function dienstnummerSetzen(env: Env, guildId: string, actor: Actor
   p.dienstnummer = dn;
   await env.DB.prepare("UPDATE personal SET dienstnummer = ?, updated_at = ? WHERE guild_id = ? AND user_id = ?").bind(dn, Date.now(), guildId, uid).run();
   if (member && cfg.nickname !== "aus") {
-    await discord(env, "PATCH", `/guilds/${guildId}/members/${uid}`, { nick: nickFor(p).slice(0, 32) }).catch(() => {});
+    await discord(env, "PATCH", `/guilds/${guildId}/members/${uid}`, { nick: nickFor(p, member).slice(0, 32) }).catch(() => {});
   }
   const e = await addEintrag(env, guildId, uid, { typ: "dienstnummer", titel: `${alt} → ${dnText(p)}`, von: actor.id });
   await syncAkte(env, cfg, p, { neu: e, rename: true, member });
@@ -437,7 +439,6 @@ export async function namenAendern(env: Env, guildId: string, actor: Actor, uid:
   const p = await needPerson(env, guildId, uid);
   p.name = name.trim().slice(0, 40);
   await env.DB.prepare("UPDATE personal SET name = ?, updated_at = ? WHERE guild_id = ? AND user_id = ?").bind(p.name, Date.now(), guildId, uid).run();
-  if (cfg.nickname !== "aus") await discord(env, "PATCH", `/guilds/${guildId}/members/${uid}`, { nick: nickFor(p).slice(0, 32) }).catch(() => {});
   const e = await addEintrag(env, guildId, uid, { typ: "info", titel: `Name geändert zu ${p.name}`, von: actor.id });
   await syncAkte(env, cfg, p, { neu: e, rename: true });
   await refreshListen(env, guildId);
@@ -549,7 +550,7 @@ export async function panelUser(env: Env, ctx: ExecutionContext, i: Interaction,
   switch (aktion) {
     case "einstellen":
       return modal(id, title, [
-        { custom_id: "name", label: "Ingame-Name", style: 1, required: true, max_length: 40 },
+        { custom_id: "name", label: "Roblox-Name (@)", style: 1, required: true, max_length: 40 },
         { custom_id: "dienstnummer", label: "Dienstnummer (leer = nächste freie)", style: 1, required: false, max_length: 4 },
         { custom_id: "rang", label: "Dienstgrad-Kürzel (leer = BMA)", style: 1, required: false, max_length: 6, placeholder: RAENGE.map((r) => r.kurz).join(", ").slice(0, 100) },
       ]);
@@ -632,6 +633,7 @@ export async function personalCommand(env: Env, ctx: ExecutionContext, i: Intera
       case "name": return namenAendern(env, g, actor, uid, o.name);
       case "eintrag": return notiz(env, g, actor, uid, o.art, o.titel, o.text);
       case "akte": return akteAnzeigen(env, g, uid);
+      case "nicknames": return nicknamesSync(env, g);
     }
     return "Unbekannter Befehl.";
   });
@@ -654,4 +656,25 @@ export async function scheduledWarns(env: Env) {
       await refreshAkte(env, w.guild_id, w.user_id);
     }
   }
+}
+
+/** Setzt bei allen aktiven Mitgliedern den Nickname neu (Dienstnummer | Discord-Name). */
+async function nicknamesSync(env: Env, guildId: string): Promise<string> {
+  const cfg = await getConfig(env, guildId);
+  if (cfg.nickname === "aus") return "ℹ️ Automatische Nicknames sind ausgeschaltet (`/einstellungen nickname`).";
+  const { results } = await env.DB.prepare("SELECT user_id, dienstnummer, fahrzeug FROM personal WHERE guild_id = ? AND status = 'aktiv'")
+    .bind(guildId).all<{ user_id: string; dienstnummer: number | null; fahrzeug: string | null }>();
+  let ok = 0;
+  const fehler: string[] = [];
+  for (const p of results) {
+    const m = await getMember(env, guildId, p.user_id);
+    if (!m) continue;
+    try {
+      await discord(env, "PATCH", `/guilds/${guildId}/members/${p.user_id}`, { nick: nickFor(p, m).slice(0, 32) });
+      ok++;
+    } catch {
+      fehler.push(`<@${p.user_id}>`);
+    }
+  }
+  return `✅ ${ok} Nickname(s) aktualisiert.${fehler.length ? `\n⚠️ Nicht möglich (z. B. Server-Owner oder höhere Rolle als der Bot): ${fehler.join(", ")}` : ""}`;
 }

@@ -10,7 +10,7 @@ Diese Regeln gelten auf dem gesamten Discord-Server der **Berufsfeuerwehr Neusta
 **1.5 Kein Drama:** Streit wird per Ticket oder mit der Wachleitung geklärt, nicht öffentlich.
 
 ## §2 Namen & Profil
-**2.1 Nickname:** Dein Nickname wird vom Bot gesetzt (`1100/n/a/Dienstnummer | Ingame-Name`) und darf nicht geändert werden.
+**2.1 Nickname:** Dein Nickname wird vom Bot gesetzt (`1100/n/a/Dienstnummer | Discord-Name`) und darf nicht geändert werden.
 **2.2 Angemessene Profile:** Keine beleidigenden, anstößigen oder werbenden Namen, Avatare oder Status.
 **2.3 Keine Fake-Identitäten:** Gib dich nicht als Führungskraft oder andere Person aus.
 

@@ -76,7 +76,7 @@ export async function handleEinstellungen(env: Env, i: Interaction): Promise<Res
   }
   if (sub.name === "nickname") {
     await setConfig(env, guildId, "nickname", o.an ? "an" : "aus");
-    return reply(o.an ? "✅ Der Bot setzt den Nickname automatisch (`1100/n/a/DN | Name`)." : "✅ Der Bot ändert keine Nicknames mehr.");
+    return reply(o.an ? "✅ Der Bot setzt den Nickname automatisch (`1100/n/a/DN | Discord-Name`)." : "✅ Der Bot ändert keine Nicknames mehr.");
   }
   return reply("❌ Unbekannte Einstellung.");
 }
