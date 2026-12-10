@@ -32,7 +32,7 @@ export async function handleDispo(req: Request, env: Env): Promise<Response> {
       headers: {
         "content-type": "text/html;charset=UTF-8",
         "cache-control": "no-store",
-        "content-security-policy": `default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' wss://${new URL(req.url).host}; img-src 'self' data:; frame-ancestors 'none'`,
+        "content-security-policy": `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' wss://${new URL(req.url).host}; img-src 'self' data: blob:; frame-ancestors 'none'`,
       },
     });
   }

@@ -83,6 +83,8 @@ Alles im Ordner [`content/`](content):
    - **Alle anderen:** nur wer im Bot als Personal eingestellt ist. Status setzen kann nur der eingetragene Fahrzeugführer.
 4. Seite öffnen: `https://<deine-worker-url>/dispo`. Oben rechts **Ton an** klicken, damit Meldungen und Alarme zu hören sind.
 
+**Karte:** Reiter „Karte“ mit Hydranten, Wache, Krankenhaus, Tankstellen und laufenden Einsätzen. Leitstelle und Wachleitung setzen Hydranten mit „Hydranten bearbeiten“ per Klick (verschieben per Ziehen, Klick zum Bearbeiten) oder importieren den Export der Hydrantenkarte (Fandom-Map-JSON). Die Leitstelle setzt beim Einsatz den Ort auf der Karte; die alarmierten Fahrzeuge sehen dann die nächsten Hydranten. Kartenbild: `public/dispo/karte.webp` (Kartenrender aus dem Emergency-Hamburg-Wiki), Kartenbibliothek Leaflet 1.9.4 (BSD-2).
+
 Stichworte, AAO, Fahrzeugtypen und der Funkrufname stehen in [`content/dispo.json`](content/dispo.json).
 
 **Datenbank:** Login = 1 Abfrage (Personal). Die Personalliste für die Besatzungs-Auswahl wird höchstens alle 5 Minuten gelesen. Status, Meldungen und Einsätze liegen im Durable Object `Dispo`, nicht in D1.

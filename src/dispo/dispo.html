@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dispo · BF Neustadt</title>
+<link rel="stylesheet" href="/dispo/leaflet.css">
+<script src="/dispo/leaflet.js"></script>
 <style>
 :root{
   --bg:#0b0d10;--panel:#12161b;--panel2:#181d24;--line:#252c36;--line2:#323b48;
@@ -143,6 +145,30 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(255,106,26,.45);b
 .gate{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:100}
 .gate .box{text-align:center}
 .hint{font-size:12px;color:var(--tx3);margin-top:6px}
+/* Karte */
+#mapWrap{position:fixed;top:52px;left:0;right:0;bottom:0;display:flex;flex-direction:column}
+#mapWrap[hidden]{display:none}
+.maptools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 18px;background:#0f1216;border-bottom:1px solid var(--line);min-height:46px}
+.maptools .leg{display:flex;gap:12px;color:var(--tx2);font-size:12px;flex-wrap:wrap}
+.maptools .leg span{display:inline-flex;align-items:center;gap:5px}
+.maptools label{display:inline-flex;gap:6px;align-items:center;color:var(--tx2);font-size:12px;cursor:pointer}
+.banner{background:#1e130b;border:1px solid var(--acc);color:#ffd2b3;padding:5px 10px;border-radius:6px;font-weight:600}
+#mapEl{flex:1;background:#0b0d10}
+#mapEl.pick{cursor:crosshair}
+.leaflet-container{font:13px var(--sans)}
+.hyd{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font-size:10px;border:2px solid #0b0d10;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+.hyd.kaputt{filter:grayscale(1);opacity:.55}.hyd.offen{box-shadow:0 0 0 2px #ffb703}
+.ort{width:14px;height:14px;transform:rotate(45deg);background:var(--c);border:2px solid #0b0d10}
+.eins{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.eins b{display:block;flex:none;width:18px;height:18px;border-radius:50%;background:var(--s0);border:3px solid #fff;box-shadow:0 0 0 0 rgba(255,45,61,.7);animation:puls 1.6s infinite}
+.eins span{background:#22090c;border:1px solid var(--s0);color:#ffd0d4;font:700 12px var(--mono);padding:1px 6px;border-radius:4px}
+@keyframes puls{70%{box-shadow:0 0 0 16px rgba(255,45,61,0)}100%{box-shadow:0 0 0 0 rgba(255,45,61,0)}}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--tx);border:1px solid var(--line2)}
+.leaflet-popup-content{margin:12px 14px;min-width:220px}
+.leaflet-popup-content input,.leaflet-popup-content select{margin-bottom:6px}
+.leaflet-tooltip{background:var(--panel2);color:var(--tx);border:1px solid var(--line2)}
+.leaflet-control-zoom a{background:var(--panel2)!important;color:var(--tx)!important;border-color:var(--line2)!important}
+.hydlist{margin-top:8px;font-size:13px}.hydlist div{display:flex;gap:8px;align-items:center;padding:3px 0}
 .miss{color:#ffb37f;font-size:12px;margin-top:6px}
 </style>
 </head>
@@ -159,6 +185,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(255,106,26,.45);b
   <a class="btn sm" href="/dispo/logout">Abmelden</a>
 </header>
 <main id="main"></main>
+<div id="mapWrap" hidden><div class="maptools" id="mapTools"></div><div id="mapEl"></div></div>
 <div id="modal"></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -259,6 +286,8 @@ function onMsg(m) {
       break;
     case "online": online = new Set(m.online); if (S) render(); break;
     case "personal": personal = m.list; if (modal) renderModal(); break;
+    case "hyd": HYD = m.list; if (map) drawMap(); if (modal) renderModal(); break;
+    case "info": if (ich.wl) toast(m.text, true); break;
     case "fehler": toast(m.text); break;
     case "abgelaufen": location.href = "/dispo/login"; break;
     case "meldung": if (ich.ls) play(m.status === 0 ? "s0" : "s5"); break;
@@ -273,11 +302,14 @@ function render() {
   if (!S || !cfg) return;
   const offen = S.meldungen.filter((m) => !m.quittiert).length;
   const f = meinFz();
-  const tabs = [["fz", "Mein Fahrzeug" + (f && f.alarm ? ' <span class="cnt">ALARM</span>' : "")], ["lage", "Lage"]];
+  const tabs = [["fz", "Mein Fahrzeug" + (f && f.alarm ? ' <span class="cnt">ALARM</span>' : "")], ["lage", "Lage"], ["karte", "Karte"]];
   if (ich.ls) tabs.unshift(["ls", "Leitstelle" + (offen ? ` <span class="cnt">${offen}</span>` : "")]);
   $("nav").innerHTML = tabs.map(([k, t]) => `<button class="${view === k ? "on" : ""}" data-view="${k}">${t}</button>`).join("");
   document.title = (offen && ich.ls ? `(${offen}) ` : f && f.alarm ? "ALARM · " : "") + "Dispo · BF Neustadt";
-  $("main").innerHTML = view === "ls" ? viewLS() : view === "lage" ? viewLage() : viewFz();
+  $("mapWrap").hidden = view !== "karte";
+  $("main").style.display = view === "karte" ? "none" : "";
+  if (view === "karte") { initMap(); renderMapTools(); drawMap(); }
+  else $("main").innerHTML = view === "ls" ? viewLS() : view === "lage" ? viewLage() : viewFz();
   if (modal) renderModal();
 }
 
@@ -372,6 +404,8 @@ function viewFz() {
         <div class="adr" style="font-size:22px;font-weight:700;margin:8px 0">${esc(e.adresse)}</div>
         ${e.meldung ? `<div style="white-space:pre-wrap">${esc(e.meldung)}</div>` : ""}
         <div class="chips" style="margin-top:12px">${e.alle.map((id) => fzById(id)).filter(Boolean).map((x) => `<span class="chip">${sn(x.status)}${esc(kurzfunk(x))}${x.einsatz !== e.nr ? ' <span class="dim">frei</span>' : ""}</span>`).join("")}</div>
+        ${e.pos ? `<div class="hydlist">${naechste(e.pos, 3).map(([h, d], i) => `<div>${hydIcon(h)}<span>${i === 0 ? "<b>Nächster Hydrant:</b> " : ""}${esc(h.name)} · ${d} px</span></div>`).join("") || '<span class="dim">Keine Hydranten eingetragen.</span>'}</div>
+          <button class="btn sm" data-zeige="${e.nr}" style="margin-top:10px">Auf Karte zeigen</button>` : ""}
         <div class="dim" style="margin-top:10px;font-size:12px">Alarmiert ${uhr(e.angelegt)}</div>
       </div>` : ""}
     </div>
@@ -390,6 +424,7 @@ function renderModal() {
   else if (modal.typ === "neu") html = modalNeu();
   else if (modal.typ === "fz") html = modalFz();
   else if (modal.typ === "fzneu") html = modalFzNeu();
+  else if (modal.typ === "import") html = modalImport();
   if (!html) { closeModal(); return; }
   // Eingaben merken, damit Live-Updates nichts überschreiben
   const keep = {};
@@ -397,7 +432,129 @@ function renderModal() {
   const fokus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.keep : null;
   $("modal").innerHTML = `<div class="ov" data-close="1"><div class="modal">${html}</div></div>`;
   $("modal").querySelectorAll("[data-keep]").forEach((el) => { if (keep[el.dataset.keep] !== undefined) el.value = keep[el.dataset.keep]; });
+  if (modal.vals) { for (const [k, v] of Object.entries(modal.vals)) { const el = $("modal").querySelector(`[data-keep="${k}"]`); if (el) el.value = v; } delete modal.vals; }
   if (fokus) { const el = $("modal").querySelector(`[data-keep="${fokus}"]`); if (el) el.focus(); }
+}
+
+function modalImport() {
+  return `<div class="ph"><h3>Hydranten importieren</h3><button class="x" data-close="1">×</button></div>
+  <div class="pb">
+    <p class="muted" style="margin-top:0">Füge hier den Export aus deiner Hydrantenkarte ein (Knopf „Fandom-Map-JSON“) oder eine Liste mit <span class="mono">name, type, status, x, y, note</span>. Hydranten an schon belegten Stellen werden übersprungen.</p>
+    <textarea data-keep="imp" id="impText" style="min-height:200px" class="mono"></textarea>
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-close="1">Abbrechen</button><button class="btn pri" data-act="import">Importieren</button></div>
+  </div>`;
+}
+
+// ---------- Karte ----------
+const KW = 6151, KH = 3501;
+const HYD_TYP = { unterflur: { n: "Unterflurhydrant", c: "#e63a2e", s: "▼" }, ueberflur: { n: "Überflurhydrant", c: "#ff7a1a", s: "▲" }, wand: { n: "Wandhydrant", c: "#a98bff", s: "■" }, offen: { n: "Offene Wasserentnahme", c: "#55a8ff", s: "◆" } };
+const HYD_Z = { ok: "bestätigt", offen: "unbestätigt", kaputt: "unbrauchbar" };
+const ORTE = [
+  { t: "Feuer- und Rettungswache", p: [5924, 1414], c: "#e63a2e" },
+  { t: "Krankenhaus", p: [3203, 2026], c: "#55a8ff" }, { t: "HARS", p: [2535, 2022], c: "#55a8ff" },
+  { t: "Osso Fuel", p: [1330, 2239], c: "#ffb703" }, { t: "Ares Fuel", p: [3611, 1409], c: "#ffb703" }, { t: "Gas-N-Go Fuel", p: [5891, 738], c: "#ffb703" },
+  { t: "Polizeipräsidium", p: [4875, 609], c: "#a98bff" }, { t: "Gefängnis", p: [4970, 1694], c: "#a98bff" }, { t: "Bank", p: [5223, 1091], c: "#a98bff" },
+  { t: "Parkhaus", p: [5443, 735], c: "#a98bff" }, { t: "Elbe Jewels", p: [5681, 1874], c: "#a98bff" }, { t: "Autohaus", p: [3081, 867], c: "#a98bff" },
+  { t: "Speditionsfirma", p: [3506, 2926], c: "#a98bff" }, { t: "Busdepot", p: [877, 546], c: "#a98bff" }, { t: "Containerschiff", p: [4318, 3417], c: "#a98bff" },
+  { t: "Werkzeugladen", p: [2717, 1567], c: "#a98bff" }, { t: "Tuning-Garage", p: [2225, 845], c: "#a98bff" },
+];
+let HYD = [], map = null, hydLayer, ortLayer, einsLayer, lineLayer, hydEdit = false, pick = null, zeigeOrte = localStorage.getItem("dispo_orte") !== "aus";
+const ll = (x, y) => L.latLng(y, x);
+const hydIcon = (h) => `<span class="hyd ${h.zustand}" style="--c:${(HYD_TYP[h.typ] || HYD_TYP.unterflur).c};display:inline-grid;width:18px;height:18px;font-size:9px">${(HYD_TYP[h.typ] || HYD_TYP.unterflur).s}</span>`;
+function naechste(p, n) {
+  return HYD.filter((h) => h.zustand !== "kaputt").map((h) => [h, Math.round(Math.hypot(h.x - p.x, h.y - p.y))]).sort((a, b) => a[1] - b[1]).slice(0, n);
+}
+
+function initMap() {
+  if (map || typeof L === "undefined") return;
+  map = L.map("mapEl", { crs: L.CRS.Simple, minZoom: -3, maxZoom: 2, zoomSnap: 0.25, zoomDelta: 0.5, attributionControl: false, maxBoundsViscosity: 0.6 });
+  const b = L.latLngBounds([[0, 0], [KH, KW]]);
+  L.imageOverlay("/dispo/karte.webp", b).addTo(map);
+  map.setMaxBounds(b.pad(0.25));
+  map.fitBounds(b);
+  ortLayer = L.layerGroup(); lineLayer = L.layerGroup().addTo(map); hydLayer = L.layerGroup().addTo(map); einsLayer = L.layerGroup().addTo(map);
+  for (const o of ORTE) L.marker(ll(o.p[0], o.p[1]), { icon: L.divIcon({ className: "", html: `<div class="ort" style="--c:${o.c}"></div>`, iconSize: [14, 14], iconAnchor: [7, 7] }) }).bindTooltip(esc(o.t)).addTo(ortLayer);
+  if (zeigeOrte) ortLayer.addTo(map);
+  map.on("click", (ev) => {
+    const x = Math.round(ev.latlng.lng), y = Math.round(ev.latlng.lat);
+    if (x < 0 || y < 0 || x > KW || y > KH) return;
+    if (pick) {
+      const p = pick; pick = null; $("mapEl").classList.remove("pick");
+      if (p.typ === "neu") { modal = p.modal; modal.pos = { x, y }; setView(p.zurueck); }
+      else { send({ t: "einsatz_pos", nr: p.nr, pos: { x, y } }); setView(p.zurueck); openModal({ typ: "einsatz", nr: p.nr, sel: new Set() }); }
+      return;
+    }
+    if (hydEdit) send({ t: "hyd_set", h: { x, y, zustand: "ok" } });
+  });
+  setTimeout(() => map.invalidateSize(), 0);
+}
+
+function renderMapTools() {
+  const leg = Object.values(HYD_TYP).map((t) => `<span><span class="hyd" style="--c:${t.c};width:16px;height:16px;font-size:8px">${t.s}</span>${t.n}</span>`).join("");
+  $("mapTools").innerHTML = pick
+    ? `<span class="banner">Klicke auf den Einsatzort.</span><button class="btn sm" data-act="pick-abbruch">Abbrechen</button>`
+    : `<div class="leg">${leg}</div><div class="spacer"></div>
+      <label><input type="checkbox" data-act2="orte" ${zeigeOrte ? "checked" : ""}> Wache, Krankenhaus, Orte</label>
+      <span class="dim">${HYD.length} Hydranten</span>
+      ${ich.wl ? `<button class="btn sm ${hydEdit ? "pri" : ""}" data-act="hyd-edit">${hydEdit ? "Bearbeiten beenden" : "Hydranten bearbeiten"}</button><button class="btn sm" data-act="hyd-import">Importieren</button>` : ""}`;
+  $("mapEl").classList.toggle("pick", !!pick || hydEdit);
+  if (map) setTimeout(() => map.invalidateSize(), 0);
+}
+
+function hydPopup(h) {
+  if (!hydEdit) return `<b>${esc(h.name)}</b><br>${esc((HYD_TYP[h.typ] || {}).n || h.typ)} · ${esc(HYD_Z[h.zustand] || h.zustand)}${h.notiz ? `<br><span class="dim">${esc(h.notiz)}</span>` : ""}`;
+  return `<div data-hydform="${h.id}">
+    <input type="text" data-h="name" value="${esc(h.name)}" maxlength="60" placeholder="Name">
+    <select data-h="typ">${Object.entries(HYD_TYP).map(([k, t]) => `<option value="${k}" ${h.typ === k ? "selected" : ""}>${t.n}</option>`).join("")}</select>
+    <select data-h="zustand">${Object.entries(HYD_Z).map(([k, t]) => `<option value="${k}" ${h.zustand === k ? "selected" : ""}>${t}</option>`).join("")}</select>
+    <input type="text" data-h="notiz" value="${esc(h.notiz)}" maxlength="200" placeholder="Notiz">
+    <div class="row"><button class="btn sm pri" data-hydsave="${h.id}">Speichern</button><button class="btn sm red" data-hyddel="${h.id}">Löschen</button></div></div>`;
+}
+
+function drawMap() {
+  if (!map || !S) return;
+  hydLayer.clearLayers(); einsLayer.clearLayers(); lineLayer.clearLayers();
+  for (const h of HYD) {
+    const t = HYD_TYP[h.typ] || HYD_TYP.unterflur;
+    const m = L.marker(ll(h.x, h.y), { draggable: hydEdit, icon: L.divIcon({ className: "", html: `<div class="hyd ${h.zustand}" style="--c:${t.c}">${t.s}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) });
+    m.bindPopup(hydPopup(h));
+    if (!hydEdit) m.bindTooltip(esc(h.name));
+    m.on("dragend", () => { const p = m.getLatLng(); send({ t: "hyd_set", h: { ...h, x: p.lng, y: p.lat } }); });
+    m.addTo(hydLayer);
+  }
+  const f = meinFz();
+  for (const e of S.einsaetze.filter((x) => x.offen && x.pos)) {
+    L.marker(ll(e.pos.x, e.pos.y), { zIndexOffset: 1000, icon: L.divIcon({ className: "", html: `<div class="eins"><b></b><span>${esc(e.stichwort)}</span></div>`, iconSize: [18, 18], iconAnchor: [9, 9] }) })
+      .bindPopup(`<b class="sw">${esc(e.stichwort)}</b> <span class="einr">${esc(e.nummer)}</span><br><b>${esc(e.adresse)}</b><br><span class="dim">${esc(e.text)}</span><br><button class="btn sm" style="margin-top:8px" data-einsatz="${e.nr}">Einsatz öffnen</button>`)
+      .addTo(einsLayer);
+    if ((f && f.einsatz === e.nr) || ich.ls) {
+      for (const [h, d] of naechste(e.pos, f && f.einsatz === e.nr ? 3 : 1)) {
+        L.polyline([ll(e.pos.x, e.pos.y), ll(h.x, h.y)], { color: "#55a8ff", weight: 2, dashArray: "6 6" }).bindTooltip(`${esc(h.name)} · ${d} px`).addTo(lineLayer);
+      }
+    }
+  }
+}
+
+function zeigeEinsatz(nr) {
+  const e = einsatzByNr(nr);
+  closeModal();
+  setView("karte");
+  if (e && e.pos && map) map.setView(ll(e.pos.x, e.pos.y), -1);
+}
+
+function parseImport(text) {
+  const d = JSON.parse(text);
+  const typVonName = (n) => { n = String(n || "").toLowerCase(); return n.includes("über") || n.includes("ueber") ? "ueberflur" : n.includes("wand") ? "wand" : n.includes("offen") ? "offen" : "unterflur"; };
+  if (d && Array.isArray(d.markers)) {
+    const cats = Object.fromEntries((d.categories || []).map((c) => [String(c.id), c.name]));
+    return d.markers.map((m) => {
+      const desc = (m.popup && m.popup.description) || "";
+      const z = desc.includes("(unbrauchbar)") ? "kaputt" : desc.includes("(bestätigt)") ? "ok" : "offen";
+      return { name: m.popup && m.popup.title, typ: typVonName(cats[String(m.categoryId)]), zustand: z, x: m.position[0], y: m.position[1], notiz: desc.replace(/\s*\((bestätigt|unbestätigt|unbrauchbar)\)\s*$/, "") };
+    });
+  }
+  const list = Array.isArray(d) ? d : d && Array.isArray(d.hyd) ? d.hyd : [];
+  return list.map((h) => ({ name: h.name, typ: h.typ || h.type, zustand: h.zustand || (h.status === "kaputt" ? "kaputt" : h.status === "ok" ? "ok" : "offen"), x: h.x, y: h.y, notiz: h.notiz || h.note || "" }));
 }
 
 function fzPicker(name, ids, filterFn) {
@@ -429,6 +586,8 @@ function modalNeu() {
     <input type="text" data-keep="adr" id="nAdr" placeholder="Straße, Hausnummer / Objekt" maxlength="120">
     <label class="f">Meldebild / Hinweise</label>
     <textarea data-keep="mb" id="nMb" maxlength="500" placeholder="Was wurde gemeldet?"></textarea>
+    <label class="f">Ort auf der Karte</label>
+    <div class="row"><button class="btn sm" data-act="pick-neu">${modal.pos ? "Ändern" : "Auf Karte wählen"}</button><span class="dim">${modal.pos ? `gesetzt (${modal.pos.x}, ${modal.pos.y}) · nächster Hydrant: ${naechste(modal.pos, 1).map(([h, d]) => esc(h.name) + " · " + d + " px")[0] || "keiner"}` : "optional, damit die Fahrzeuge den nächsten Hydranten sehen"}</span></div>
     <label class="f">Fahrzeuge ${sw ? `<span style="text-transform:none;letter-spacing:0" class="dim">· AAO: ${esc(sw.aao.join(", "))}</span>` : ""}</label>
     ${fzPicker("neu", modal.sel, (f) => f.status !== 6)}
     ${modal.fehlt && modal.fehlt.length ? `<div class="miss">Laut AAO kein freies Fahrzeug für: ${esc(modal.fehlt.join(", "))}</div>` : ""}
@@ -444,6 +603,9 @@ function modalEinsatz() {
   <div class="pb">
     <div class="row"><span class="einr">${esc(e.nummer)}</span><span class="muted">${esc(e.text)}</span><div class="spacer"></div><span class="dim">angelegt ${uhr(e.angelegt)} von ${esc(person(e.von))}${e.ende ? ` · beendet ${uhr(e.ende)}` : ""}</span></div>
     ${e.meldung ? `<div style="margin-top:10px;white-space:pre-wrap">${esc(e.meldung)}</div>` : ""}
+    <label class="f">Karte</label>
+    <div class="row">${e.pos ? `<button class="btn sm" data-zeige="${e.nr}">Auf Karte zeigen</button>` : '<span class="dim">Kein Ort auf der Karte.</span>'}${ich.ls && e.offen ? `<button class="btn sm" data-act="pick-einsatz">${e.pos ? "Ort ändern" : "Ort setzen"}</button>` : ""}</div>
+    ${e.pos ? `<div class="hydlist">${naechste(e.pos, 3).map(([h, d]) => `<div>${hydIcon(h)}<span>${esc(h.name)} · ${d} px · ${esc(HYD_Z[h.zustand])}</span></div>`).join("") || '<span class="dim">Keine Hydranten eingetragen.</span>'}</div>` : ""}
     <label class="f">Gebundene Fahrzeuge</label>
     ${gebunden.length ? `<table>${gebunden.map((f) => `<tr><td class="fr">${esc(kurzfunk(f))}</td><td>${stat(f)}${f.alarm ? ' <span class="tag blink" style="border-color:var(--s0);color:#ff5c69">alarmiert</span>' : ""}</td><td class="dim">${esc(person(f.fzf))}</td><td style="text-align:right">${ich.ls && e.offen ? `<button class="btn sm" data-entf="${f.id}">entfernen</button>` : ""}</td></tr>`).join("")}</table>` : '<div class="dim">Keine.</div>'}
     ${ich.ls && e.offen ? `<label class="f">Nachalarmieren</label>${fzPicker("nach", modal.sel, (f) => f.einsatz !== e.nr && f.status !== 6)}
@@ -491,11 +653,20 @@ function modalFzNeu() {
 
 // ---------- Eingaben ----------
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-view],[data-act],[data-fz],[data-einsatz],[data-status],[data-quit],[data-close],[data-entf],[data-befehl],[data-lsstatus]");
+  const t = ev.target.closest("[data-view],[data-act],[data-fz],[data-einsatz],[data-status],[data-quit],[data-close],[data-entf],[data-befehl],[data-lsstatus],[data-zeige],[data-hydsave],[data-hyddel]");
   if (!t) return;
   const d = t.dataset;
   if (d.close !== undefined && (t.classList.contains("ov") ? ev.target === t : true)) { if (t.classList.contains("ov") && ev.target !== t) return; closeModal(); return; }
   if (d.view) return setView(d.view);
+  if (d.zeige) return zeigeEinsatz(Number(d.zeige));
+  if (d.hydsave) {
+    const form = t.closest("[data-hydform]"), h = HYD.find((x) => x.id === d.hydsave);
+    if (!form || !h) return;
+    const v = (k) => form.querySelector(`[data-h="${k}"]`).value;
+    send({ t: "hyd_set", h: { ...h, name: v("name"), typ: v("typ"), zustand: v("zustand"), notiz: v("notiz") } });
+    return map && map.closePopup();
+  }
+  if (d.hyddel) { send({ t: "hyd_del", id: d.hyddel }); return map && map.closePopup(); }
   if (d.status !== undefined) return send({ t: "status", fz: meinFz()?.id, s: Number(d.status) });
   if (d.quit) return send({ t: "quittieren", id: Number(d.quit), code: "J" });
   if (d.lsstatus !== undefined) return send({ t: "status", fz: modal.id, s: Number(d.lsstatus) });
@@ -509,12 +680,30 @@ document.addEventListener("click", (ev) => {
   }
   switch (d.act) {
     case "fz-neu": return openModal({ typ: "fzneu" });
+    case "hyd-edit": hydEdit = !hydEdit; renderMapTools(); return drawMap();
+    case "hyd-import": return openModal({ typ: "import" });
+    case "import": {
+      let list;
+      try { list = parseImport($("impText").value); } catch (e) { return toast("Das ist kein gültiges JSON."); }
+      if (!list.length) return toast("Keine Hydranten im Text gefunden.");
+      send({ t: "hyd_import", list }); return closeModal();
+    }
+    case "pick-neu":
+      modal.vals = { sw: $("nSw").value, adr: $("nAdr").value, mb: $("nMb").value };
+      pick = { typ: "neu", modal, zurueck: view }; modal = null; $("modal").innerHTML = ""; return setView("karte");
+    case "pick-einsatz":
+      pick = { typ: "einsatz", nr: modal.nr, zurueck: view }; closeModal(); return setView("karte");
+    case "pick-abbruch": {
+      const p = pick; pick = null;
+      if (p.typ === "neu") modal = p.modal;
+      return setView(p.zurueck);
+    }
     case "einsatz-neu": return openModal({ typ: "neu", stichwort: "", sel: new Set(), fehlt: [] });
     case "alarmieren": {
       const stichwort = $("nSw").value, adresse = $("nAdr").value.trim();
       if (!stichwort) return toast("Bitte ein Stichwort auswählen.");
       if (!adresse) return toast("Bitte den Einsatzort angeben.");
-      send({ t: "einsatz_neu", stichwort, adresse, meldung: $("nMb").value, fahrzeuge: [...modal.sel] });
+      send({ t: "einsatz_neu", stichwort, adresse, meldung: $("nMb").value, fahrzeuge: [...modal.sel], pos: modal.pos || null });
       return closeModal();
     }
     case "nachalarm": send({ t: "einsatz_alarm", nr: modal.nr, fahrzeuge: [...modal.sel] }); modal.sel = new Set(); return renderModal();
@@ -532,6 +721,7 @@ document.addEventListener("click", (ev) => {
 
 document.addEventListener("change", (ev) => {
   const t = ev.target;
+  if (t.dataset.act2 === "orte") { zeigeOrte = t.checked; localStorage.setItem("dispo_orte", zeigeOrte ? "an" : "aus"); if (map) zeigeOrte ? ortLayer.addTo(map) : ortLayer.remove(); return; }
   if (t.dataset.quitcode && t.value) { send({ t: "quittieren", id: Number(t.dataset.quitcode), code: t.value }); return; }
   if (t.dataset.pick && modal) {
     t.checked ? modal.sel.add(t.value) : modal.sel.delete(t.value);
@@ -565,7 +755,7 @@ document.addEventListener("keydown", (ev) => {
 
 // Uhr und relative Zeiten
 setInterval(() => { $("clock").textContent = new Date().toLocaleTimeString("de-DE", { timeZone: TZ }); }, 1000);
-setInterval(() => { if (S && !modal) render(); }, 20000);
+setInterval(() => { if (S && !modal && view !== "karte") render(); }, 20000);
 connect();
 </script>
 </body>

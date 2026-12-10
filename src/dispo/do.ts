@@ -38,6 +38,17 @@ export interface Einsatz {
   offen: boolean;
   ende: number | null;
   log: { at: number; text: string }[];
+  pos: { x: number; y: number } | null; // Einsatzort auf der Karte
+}
+
+export interface Hydrant {
+  id: string;
+  name: string;
+  typ: string; // unterflur | ueberflur | wand | offen
+  zustand: string; // ok | offen | kaputt
+  x: number;
+  y: number;
+  notiz: string;
 }
 
 export interface Meldung {
@@ -53,13 +64,25 @@ interface State {
   einsaetze: Einsatz[];
   meldungen: Meldung[];
   personen: Record<string, string>; // User-ID → Anzeigename
+  hydranten: Hydrant[];
   zaehler: { tag: string; n: number; nr: number; meldung: number };
 }
 
-const LEER: State = { fahrzeuge: [], einsaetze: [], meldungen: [], personen: {}, zaehler: { tag: "", n: 0, nr: 0, meldung: 0 } };
+const LEER: State = { fahrzeuge: [], einsaetze: [], meldungen: [], personen: {}, hydranten: [], zaehler: { tag: "", n: 0, nr: 0, meldung: 0 } };
 const MAX_ABGESCHLOSSEN = 30;
 const MAX_MELDUNGEN = 50;
 const PERSONAL_TTL = 5 * 60_000;
+const KARTE = { w: 6151, h: 3501 };
+const HYD_TYPEN = ["unterflur", "ueberflur", "wand", "offen"];
+const HYD_ZUSTAND = ["ok", "offen", "kaputt"];
+const MAX_HYDRANTEN = 1000;
+
+function pos(v: any): { x: number; y: number } | null {
+  if (!v || typeof v !== "object") return null;
+  const x = Math.round(Number(v.x)), y = Math.round(Number(v.y));
+  if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > KARTE.w || y > KARTE.h) return null;
+  return { x, y };
+}
 
 type Msg = Record<string, any>;
 
@@ -93,7 +116,8 @@ export class Dispo extends DurableObject<Env> {
       ich: { id: user.id, name: user.name, ls: user.ls, wl: user.wl },
       config: { funkruf: FUNKRUF, typen: FAHRZEUGTYPEN, stichworte: STICHWORTE, status: STATUS, befehle: BEFEHLE, melde: MELDE_STATUS },
     });
-    this.send(pair[1], { t: "state", s: this.s, online: this.online() });
+    this.send(pair[1], { t: "state", s: this.oeffentlich(), online: this.online() });
+    this.send(pair[1], { t: "hyd", list: this.s.hydranten });
     if (user.wl) this.send(pair[1], { t: "personal", list: await this.personalListe() });
     this.broadcastOnline();
     return new Response(null, { status: 101, webSocket: pair[0] });
@@ -116,7 +140,8 @@ export class Dispo extends DurableObject<Env> {
       const events = this.handle(user, m);
       if (events === null) return;
       await this.save();
-      this.broadcast({ t: "state", s: this.s, online: this.online() });
+      if (String(m.t).startsWith("hyd_")) this.broadcast({ t: "hyd", list: this.s.hydranten });
+      else this.broadcast({ t: "state", s: this.oeffentlich(), online: this.online() });
       for (const e of events) this.broadcast(e);
     } catch (err) {
       this.send(ws, { t: "fehler", text: err instanceof Error ? err.message : String(err) });
@@ -282,6 +307,7 @@ export class Dispo extends DurableObject<Env> {
           offen: true,
           ende: null,
           log: [{ at: now, text: `Einsatz angelegt: ${sw.kurz} – ${adresse}` }],
+          pos: pos(m.pos),
         };
         this.s.einsaetze.unshift(e);
         ev.push(...this.alarmiere(e, m.fahrzeuge, now));
@@ -310,6 +336,66 @@ export class Dispo extends DurableObject<Env> {
         const text = String(m.text ?? "").trim().slice(0, 300);
         if (!text) return null;
         e.log.push({ at: now, text: `Notiz: ${text}` });
+        return ev;
+      }
+
+      case "einsatz_pos": {
+        this.ls(u);
+        const e = this.einsatz(m.nr);
+        e.pos = pos(m.pos);
+        e.log.push({ at: now, text: e.pos ? "Einsatzort auf der Karte gesetzt" : "Einsatzort auf der Karte entfernt" });
+        return ev;
+      }
+
+      case "hyd_set": {
+        this.wl(u);
+        const h = m.h ?? {};
+        const p = pos(h);
+        if (!p) throw new Error("Position liegt nicht auf der Karte.");
+        const alt = h.id ? this.s.hydranten.find((x) => x.id === h.id) : null;
+        if (!alt && this.s.hydranten.length >= MAX_HYDRANTEN) throw new Error("Zu viele Hydranten.");
+        const neu: Hydrant = {
+          id: alt?.id ?? crypto.randomUUID().slice(0, 8),
+          name: String(h.name ?? "").trim().slice(0, 60) || `H-${String(this.s.hydranten.length + 1).padStart(2, "0")}`,
+          typ: HYD_TYPEN.includes(h.typ) ? h.typ : alt?.typ ?? "unterflur",
+          zustand: HYD_ZUSTAND.includes(h.zustand) ? h.zustand : alt?.zustand ?? "ok",
+          x: p.x,
+          y: p.y,
+          notiz: String(h.notiz ?? alt?.notiz ?? "").trim().slice(0, 200),
+        };
+        if (alt) Object.assign(alt, neu);
+        else this.s.hydranten.push(neu);
+        return ev;
+      }
+
+      case "hyd_del": {
+        this.wl(u);
+        const n = this.s.hydranten.length;
+        this.s.hydranten = this.s.hydranten.filter((x) => x.id !== m.id);
+        return n === this.s.hydranten.length ? null : ev;
+      }
+
+      case "hyd_import": {
+        this.wl(u);
+        const list = Array.isArray(m.list) ? m.list : [];
+        let n = 0;
+        for (const h of list) {
+          const p = pos(h);
+          if (!p || this.s.hydranten.length >= MAX_HYDRANTEN) continue;
+          if (this.s.hydranten.some((x) => x.x === p.x && x.y === p.y)) continue;
+          this.s.hydranten.push({
+            id: crypto.randomUUID().slice(0, 8),
+            name: String(h.name ?? "").trim().slice(0, 60) || `H-${String(this.s.hydranten.length + 1).padStart(2, "0")}`,
+            typ: HYD_TYPEN.includes(h.typ) ? h.typ : "unterflur",
+            zustand: HYD_ZUSTAND.includes(h.zustand) ? h.zustand : "offen",
+            x: p.x,
+            y: p.y,
+            notiz: String(h.notiz ?? "").trim().slice(0, 200),
+          });
+          n++;
+        }
+        if (!n) throw new Error("Keine neuen Hydranten gefunden.");
+        ev.push({ t: "info", text: `${n} Hydranten übernommen.` });
         return ev;
       }
 
@@ -393,6 +479,12 @@ export class Dispo extends DurableObject<Env> {
 
   private wl(u: DispoUser) {
     if (!u.wl) throw new Error("Nur Leitstelle oder Wachleitung dürfen das.");
+  }
+
+  /** Zustand ohne Hydranten (die gehen nur bei Änderungen raus). */
+  private oeffentlich() {
+    const { hydranten: _h, ...rest } = this.s;
+    return rest;
   }
 
   private async save() {
