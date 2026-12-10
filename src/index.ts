@@ -1,7 +1,6 @@
 import type { Env } from "./env";
 import { InteractionType, json, reply, ResponseType, type Interaction } from "./discord";
 import { verifyDiscordRequest } from "./verify";
-export { Gateway } from "./gateway";
 export { Dispo } from "./dispo/do";
 import { handleDispo } from "./dispo/routes";
 import { handleSchichtButton, scheduledLeaderboards, schichtCommand } from "./handlers/schicht";
@@ -18,13 +17,6 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
 
-    if (req.method === "GET" && url.pathname === "/status") {
-      try {
-        return await env.GATEWAY.get(env.GATEWAY.idFromName("main")).fetch("https://gateway/status");
-      } catch (err) {
-        return Response.json({ fehler: String(err instanceof Error ? err.stack ?? err.message : err) }, { status: 500 });
-      }
-    }
     if (url.pathname === "/dispo" || url.pathname.startsWith("/dispo/")) return handleDispo(req, env);
     if (req.method === "GET" && url.pathname === "/") {
       return new Response("Zentraler Service IT Automatisierung läuft ✅", { headers: { "content-type": "text/plain;charset=UTF-8" } });
@@ -50,8 +42,6 @@ export default {
   },
 
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    // Online-Status (keine Datenbank)
-    ctx.waitUntil(env.GATEWAY.get(env.GATEWAY.idFromName("main")).fetch("https://gateway/ensure").catch(() => {}));
     // Stündlich: Wochenwechsel Leaderboard, abgelaufene Warns und Abmeldungen (je 1 Abfrage, wenn nichts zu tun ist)
     if (new Date(event.scheduledTime).getUTCMinutes() === 0) {
       ctx.waitUntil(scheduledLeaderboards(env).catch(console.error));

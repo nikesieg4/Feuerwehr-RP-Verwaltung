@@ -12,10 +12,9 @@ type = "Text"
 globs = ["**/*.md", "**/*.html"]
 fallthrough = true
 
-# Alle 15 Minuten: Online-Status prüfen (ohne Datenbank).
-# Zur vollen Stunde zusätzlich: Wochenwechsel, abgelaufene Warns und Abmeldungen.
+# Stündlich: Wochenwechsel, abgelaufene Warns und Abmeldungen.
 [triggers]
-crons = ["*/15 * * * *"]
+crons = ["0 * * * *"]
 
 [vars]
 # Nicht geheim. Der Bot-Token kommt NUR als Secret (GitHub -> Cloudflare).
@@ -26,11 +25,6 @@ DISCORD_PUBLIC_KEY = "af6540a292dfe6b822f8baa6d8adfb49c85c9a3772dba6160903c46265
 DISCORD_GUILD_ID = "1506205676136038491"
 # Rolle "Leitstelle" für das Dispositionssystem (/dispo)
 DISPO_LEITSTELLE_ROLE = "1506695785549664377"
-
-# Hält den Bot "Online" (Verbindung zum Discord-Gateway)
-[[durable_objects.bindings]]
-name = "GATEWAY"
-class_name = "Gateway"
 
 # Dispositionssystem: Live-Status, Meldungen und Einsätze (eigener Speicher, nicht D1)
 [[durable_objects.bindings]]
@@ -44,6 +38,11 @@ new_sqlite_classes = ["Gateway"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Dispo"]
+
+# Online-Anzeige entfernt: Die Dauerverbindung hat das Gratis-Kontingent für Durable Objects aufgebraucht.
+[[migrations]]
+tag = "v3"
+deleted_classes = ["Gateway"]
 
 # D1-Datenbank (beim ersten Deploy automatisch angelegt)
 [[d1_databases]]
