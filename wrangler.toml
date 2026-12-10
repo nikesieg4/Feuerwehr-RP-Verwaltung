@@ -2,6 +2,10 @@ name = "feuerwehr-rp-verwaltung"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
+# Statische Dateien (Karte, Kartenbibliothek) aus public/, z. B. /dispo/karte.webp
+[assets]
+directory = "./public"
+
 # Markdown-Dateien aus content/ werden als Text in den Bot eingebaut.
 [[rules]]
 type = "Text"
