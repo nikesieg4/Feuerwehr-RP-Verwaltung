@@ -20,7 +20,7 @@ Discord-Bot für die **Berufsfeuerwehr Neustadt RP** (Notruf Hamburg). Läuft au
 | 📟 **Dispositionssystem** | Website unter `/dispo` mit Discord-Login. Statusgeber 0–9 (FMS) für Fahrzeugführer, Leitstelle bekommt Status 0 und 5 als Meldung mit Ton und quittiert mit `J` oder einem anderen FMS-Kurztext. Leitstelle und Wachleitung nehmen Fahrzeuge in Dienst (`Florian Neustadt LHF 1100/1`) und tragen Fahrzeugführer und Besatzung ein. Die Leitstelle legt Einsätze mit Stichwort an, alarmiert (Vorschlag nach AAO), alarmiert nach und schließt ab. Alles live, ohne D1 im laufenden Betrieb. |
 | ↕️ **Listen** | `/posten was:Dienstnummern-Liste` und `Rangordnung` – aktualisieren sich bei jeder Änderung von selbst. |
 
-**Datenbank sparsam:** Einstellungen werden 60 Sekunden zwischengespeichert, Rollen kommen von Discord (nicht aus D1), Lehrgang-Anträge brauchen gar keine Datenbank. Der Cron läuft alle 15 Minuten nur für den Online-Status; zur vollen Stunde macht er 3 kleine Abfragen (Wochenwechsel, abgelaufene Warns, abgelaufene Abmeldungen). Das Leaderboard wird nur bei Schicht-Aktionen neu berechnet.
+**Datenbank sparsam:** Einstellungen werden 60 Sekunden zwischengespeichert, Rollen kommen von Discord (nicht aus D1), Lehrgang-Anträge brauchen gar keine Datenbank. Der Cron läuft stündlich und macht 3 kleine Abfragen (Wochenwechsel, abgelaufene Warns, abgelaufene Abmeldungen). Keine Online-Anzeige mehr (die Dauerverbindung zu Discord hat das Gratis-Kontingent für Durable Objects aufgebraucht); Befehle und Knöpfe funktionieren trotzdem. Das Leaderboard wird nur bei Schicht-Aktionen neu berechnet.
 
 ## Texte und Listen ändern (ohne Programmieren)
 

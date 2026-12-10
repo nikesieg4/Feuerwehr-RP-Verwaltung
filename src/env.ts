@@ -1,6 +1,5 @@
 export interface Env {
   DB: D1Database;
-  GATEWAY: DurableObjectNamespace;
   DISPO: DurableObjectNamespace;
   DISCORD_APPLICATION_ID: string;
   DISCORD_PUBLIC_KEY: string;
