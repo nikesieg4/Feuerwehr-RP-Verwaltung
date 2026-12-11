@@ -258,6 +258,22 @@ export class Dispo extends DurableObject<Env> {
         return ev;
       }
 
+      case "fz_bearbeiten": {
+        this.wl(u);
+        const fz = this.fz(m.fz);
+        const typ = String(m.typ ?? "").trim().slice(0, 20);
+        const kennung = String(m.kennung ?? "").trim().slice(0, 20);
+        if (!typ || !kennung) throw new Error("Typ und Kennung angeben (z. B. LHF und 1100/1).");
+        if (this.s.fahrzeuge.some((f) => f.id !== fz.id && f.typ === typ && f.kennung === kennung)) throw new Error("Dieses Fahrzeug gibt es schon.");
+        if (fz.typ === typ && fz.kennung === kennung) return null;
+        const alt = this.funk(fz);
+        fz.typ = typ;
+        fz.kennung = kennung;
+        this.log(fz, `${alt} umbenannt in ${this.funk(fz)}`, now);
+        this.sortiere();
+        return ev;
+      }
+
       case "fz_loeschen": {
         this.wl(u);
         const fz = this.fz(m.fz);
