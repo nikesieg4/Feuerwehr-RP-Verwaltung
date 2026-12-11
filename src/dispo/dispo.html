@@ -628,7 +628,13 @@ function modalFz() {
     <div class="row">${stat(f)}<span class="dim">seit ${uhr(f.statusSeit)}</span>${e ? `<span class="einr" data-einsatz="${e.nr}" style="cursor:pointer">${esc(e.nummer)} ${esc(e.stichwort)}</span>` : ""}</div>
     ${ich.ls ? `<label class="f">Status setzen (Leitstelle)</label><div class="mini-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((s) => `<button class="${f.status === s ? "cur" : ""}" data-lsstatus="${s}" title="${esc(cfg.status[s].text)}">${s}</button>`).join("")}</div>
       <label class="f">An Fahrzeug senden</label><div class="befehle">${Object.entries(cfg.befehle).map(([k, t]) => `<button data-befehl="${k}"><b>${k}</b>${esc(t)}</button>`).join("")}</div>` : ""}
-    ${ich.wl ? `<label class="f">Fahrzeugführer</label>
+    ${ich.wl ? `<label class="f">Fahrzeug</label>
+      <div class="row" style="flex-wrap:nowrap">
+        <select id="feTyp" data-keep="fetyp" style="width:160px">${[...new Set([...cfg.typen, f.typ])].map((t) => `<option ${t === f.typ ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+        <input type="text" id="feKen" data-keep="feken" value="${esc(f.kennung)}" maxlength="20" placeholder="1100/1">
+        <button class="btn" data-act="fz-edit">Ändern</button>
+      </div>
+      <label class="f">Fahrzeugführer</label>
       <select data-crew="fzf"><option value="">– niemand –</option>${personen.map((p) => `<option value="${esc(p.id)}" ${crew.fzf === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
       <label class="f">Besatzung</label>
       <input type="text" data-keep="crewq" id="crewQ" placeholder="Suchen …" style="margin-bottom:6px">
@@ -710,6 +716,11 @@ document.addEventListener("click", (ev) => {
     case "notiz": { const el = $("eNotiz"); send({ t: "einsatz_notiz", nr: modal.nr, text: el.value }); el.value = ""; return; }
     case "ende": if (!modal.endeOk) { modal.endeOk = true; return renderModal(); } send({ t: "einsatz_ende", nr: modal.nr }); return closeModal();
     case "crew": send({ t: "fz_besatzung", fz: modal.id, fzf: modal.crew.fzf || null, besatzung: [...modal.crew.bes] }); toast("Besatzung gespeichert", true); return closeModal();
+    case "fz-edit": {
+      const typ = $("feTyp").value, kennung = $("feKen").value.trim();
+      if (!kennung) return toast("Bitte eine Kennung angeben, z. B. 1100/1.");
+      send({ t: "fz_bearbeiten", fz: modal.id, typ, kennung }); return toast("Fahrzeug geändert", true);
+    }
     case "fz-del": if (!modal.delOk) { modal.delOk = true; return renderModal(); } send({ t: "fz_loeschen", fz: modal.id }); return closeModal();
     case "fz-anlegen": {
       const typ = $("fnTyp").value, kennung = $("fnKen").value.trim();
