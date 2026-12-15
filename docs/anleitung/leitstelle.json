@@ -1,0 +1,40 @@
+{
+  "kanal": "1565800695481892894",
+  "farbe": 14820122,
+  "abschnitte": [
+    {
+      "titel": "📟 Anleitung Leitstelle – Dispositionssystem",
+      "text": "**Adresse:** https://dispo-system.nikesieg0.workers.dev\nMit Discord anmelden. Die Leitstellen-Ansicht bekommt, wer die Leitstellen-Rolle hat.\nOben rechts einmal auf **🔇 Ton aus** klicken, damit es **🔊 Ton an** zeigt. Sonst hörst du keine Meldungen und Alarme."
+    },
+    {
+      "titel": "1. Die Übersicht",
+      "bild": "L1-uebersicht.png",
+      "text": "Links die **Fahrzeugtafel** mit allen Fahrzeugen im Dienst und ihrem Status, in der Mitte die **laufenden Einsätze**, rechts die **Meldungen**.\nFahrzeuge mit **Status 0** (priorisierter Sprechwunsch, rot) und **Status 5** (Sprechwunsch) erscheinen dort blinkend mit Ton. Mit **J** gibst du die Sprechaufforderung. Über **…** quittierst du anders, z. B. **C** Status melden oder **H** Wache anfahren.\nDRK-Fahrzeuge tragen ein **DRK**-Schild. Sie werden auch von dir disponiert."
+    },
+    {
+      "titel": "2. Fahrzeuge in Dienst nehmen und verwalten",
+      "bild": "L5-fahrzeug.png",
+      "text": "**+ Fahrzeug** nimmt ein Fahrzeug in Dienst: Typ und Kennung wählen, daraus entsteht der Funkrufname (z. B. Florian Neustadt LHF 1100/1). Für DRK-Fahrzeuge die Organisation **DRK** wählen. Nimm nur Fahrzeuge in Dienst, die gerade besetzt sind.\nEin Klick auf ein Fahrzeug öffnet sein Fenster: **Status setzen**, Kurztext **an Fahrzeug senden**, Typ/Kennung **ändern**, **Fahrzeugführer** und **Besatzung** eintragen, **Löschen**, wenn es außer Dienst geht."
+    },
+    {
+      "titel": "3. Neuen Einsatz anlegen",
+      "bild": "L2-neuer-einsatz.png",
+      "text": "**+ Neuer Einsatz**: Stichwort wählen (B Brand, TH Technische Hilfe, ABC, RD 1–5 Rettungsdienst nach Priorität, RD 1 ist die höchste), **Einsatzort** und **Meldebild** eintragen.\nDie AAO hakt passende freie Fahrzeuge vor. Du kannst Haken setzen oder entfernen. **Alarmieren** schickt den Alarm an alle angehakten Fahrzeuge."
+    },
+    {
+      "titel": "4. Einsatzort auf der Karte",
+      "bild": "L3-ort-waehlen.png",
+      "text": "Unter **Ort auf der Karte** klickst du den Einsatzort auf der Hydrantenkarte an. Die Fahrzeuge sehen dann den Ort und die nächsten Hydranten."
+    },
+    {
+      "titel": "5. Laufenden Einsatz führen",
+      "bild": "L4-einsatz.png",
+      "text": "Ein Klick auf einen Einsatz öffnet ihn: gebundene Fahrzeuge mit Status, **Nachalarmieren**, Fahrzeuge aus dem Einsatz nehmen und **Notizen** ins **Einsatzprotokoll** schreiben.\nWenn alles erledigt ist: **Einsatz beenden** und zur Bestätigung nochmal klicken. Die Fahrzeuge werden dann aus dem Einsatz gelöst."
+    },
+    {
+      "titel": "6. Karte",
+      "bild": "L6-karte.png",
+      "text": "Im Tab **Karte** siehst du alle laufenden Einsätze und die Hydranten. Die Wachleitung kann dort Hydranten setzen, verschieben und importieren."
+    }
+  ]
+}

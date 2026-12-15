@@ -1,0 +1,25 @@
+name: Dispo-Anleitung posten
+
+on:
+  workflow_dispatch:
+    inputs:
+      anleitung:
+        description: Welche Anleitung posten?
+        type: choice
+        options: [beide, leitstelle, fzf]
+        default: beide
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: In Discord posten
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          WAHL: ${{ inputs.anleitung }}
+        run: |
+          if [ "$WAHL" = "beide" ]; then node scripts/post-anleitung.mjs leitstelle fzf; else node scripts/post-anleitung.mjs "$WAHL"; fi

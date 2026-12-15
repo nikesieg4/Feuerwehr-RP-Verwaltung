@@ -1,0 +1,35 @@
+{
+  "kanal": "1565800702276538540",
+  "farbe": 14820122,
+  "abschnitte": [
+    {
+      "titel": "🚒 Anleitung Fahrzeugführer – Dispositionssystem",
+      "text": "**Feuerwehr:** https://dispo-system.nikesieg0.workers.dev\n**DRK:** https://dispo-system-drk.nikesieg0.workers.dev\nMit Discord anmelden. Dein Fahrzeug erscheint, sobald die Leitstelle oder Wachleitung dich als **Fahrzeugführer** eingetragen hat.\nOben rechts einmal auf **🔇 Ton aus** klicken, damit es **🔊 Ton an** zeigt. Sonst hörst du keinen Alarm."
+    },
+    {
+      "titel": "1. Status drücken",
+      "bild": "F1-statusgeber.png",
+      "text": "Unter **Mein Fahrzeug** drückst du im **Statusgeber** deinen Status. Am PC gehen auch die Tasten **0–9**.\n**1** Frei über Funk · **2** Frei auf Wache · **3** Einsatz übernommen · **4** Am Einsatzort · **6** Nicht einsatzbereit · **7** Patient aufgenommen · **8** Am Transportziel\nTypischer Ablauf: Alarm → **3** → **4** → (Rettungsdienst: **7** → **8**) → **1** oder **2**."
+    },
+    {
+      "titel": "2. Alarm",
+      "bild": "F2-alarm.png",
+      "text": "Bei einem Alarm ertönt ein Ton und das Einsatzfeld blinkt mit Stichwort, Einsatzort, Meldebild und den nächsten Hydranten. Übernimm den Einsatz mit **Status 3**. Am Einsatzort drückst du **Status 4**."
+    },
+    {
+      "titel": "3. Sprechwunsch",
+      "bild": "F3-sprechwunsch.png",
+      "text": "Wenn du mit der Leitstelle sprechen willst: **5** ist der normale Sprechwunsch, **0** der priorisierte Sprechwunsch (nur bei Gefahr oder Notfall). Danach wartest du, bis die Leitstelle antwortet, und drückst nicht nochmal."
+    },
+    {
+      "titel": "4. Antwort der Leitstelle",
+      "bild": "F4-sprechaufforderung.png",
+      "text": "Die Leitstelle antwortet mit einem Kurztext, der groß bei deinem Fahrzeug erscheint. **J** heißt Sprechaufforderung, du darfst jetzt funken. Weitere: **C** Status melden, **H** Wache anfahren, **E** Einrücken / Einsatz abgebrochen, **L** Lagemeldung abgeben, **d** Transportziel durchgeben."
+    },
+    {
+      "titel": "5. Karte und Hydranten",
+      "bild": "F5-karte.png",
+      "text": "Mit **Auf Karte zeigen** oder im Tab **Karte** siehst du den Einsatzort und die nächsten Hydranten mit Entfernung."
+    }
+  ]
+}
