@@ -97,3 +97,11 @@ jobs:
           else
             npm run register
           fi
+
+      # Postet die Dispo-Anleitungen nur, wenn „[anleitung]“ in der Commit-Nachricht steht.
+      - name: Dispo-Anleitungen in Discord posten
+        if: contains(github.event.head_commit.message, '[anleitung]')
+        continue-on-error: true
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: node scripts/post-anleitung.mjs leitstelle fzf
