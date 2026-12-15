@@ -43,3 +43,7 @@ export interface Stichwort {
 export const FUNKRUF: string = DISPO.funkruf;
 export const FAHRZEUGTYPEN: string[] = DISPO.fahrzeugtypen;
 export const STICHWORTE: Stichwort[] = DISPO.stichworte;
+
+export const FUNKRUF_DRK: string = (DISPO as any).funkruf_drk ?? "Rotkreuz Neustadt";
+/** Fahrzeugtypen, die das DRK anlegen darf. */
+export const DRK_TYPEN: string[] = (DISPO as any).drk_typen ?? ["KdoW-OrgL", "RTW", "NEF", "ITW"];

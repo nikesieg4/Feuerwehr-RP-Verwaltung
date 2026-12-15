@@ -1,8 +1,6 @@
 import type { Env } from "./env";
 import { InteractionType, json, reply, ResponseType, type Interaction } from "./discord";
 import { verifyDiscordRequest } from "./verify";
-export { Dispo } from "./dispo/do";
-import { handleDispo } from "./dispo/routes";
 import { handleSchichtButton, scheduledLeaderboards, schichtCommand } from "./handlers/schicht";
 import { handlePosten } from "./handlers/posten";
 import { handleEinstellungen } from "./handlers/einstellungen";
@@ -17,7 +15,8 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
 
-    if (url.pathname === "/dispo" || url.pathname.startsWith("/dispo/")) return handleDispo(req, env);
+    // Das Dispo ist umgezogen
+    if (url.pathname === "/dispo" || url.pathname.startsWith("/dispo/")) return Response.redirect("https://dispo-system.nikesieg0.workers.dev/", 301);
     if (req.method === "GET" && url.pathname === "/") {
       return new Response("Zentraler Service IT Automatisierung läuft ✅", { headers: { "content-type": "text/plain;charset=UTF-8" } });
     }

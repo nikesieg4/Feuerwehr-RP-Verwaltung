@@ -1,0 +1,25 @@
+# Worker "dispo-system-drk": Dispositionssystem des DRK (https://dispo-system-drk.nikesieg0.workers.dev)
+# Hängt am Live-System des Workers "dispo-system", damit die Feuerwehr-Leitstelle DRK-Fahrzeuge alarmieren kann.
+# Secrets im Cloudflare-Dashboard (Workers → dispo-system-drk → Settings → Variables and Secrets):
+#   DRK_GUILD_ID, DRK_ROLLE_MITGLIED, DRK_ROLLE_LEITUNG   (Rollen mit Komma trennen, wenn es mehrere sind)
+name = "dispo-system-drk"
+main = "src/dispo/drk.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[assets]
+directory = "./public-dispo"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+[vars]
+DISPO_ORG = "drk"
+DISCORD_APPLICATION_ID = "1564641901481566248"
+
+[[durable_objects.bindings]]
+name = "DISPO"
+class_name = "Dispo"
+script_name = "dispo-system"

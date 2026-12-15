@@ -1,6 +1,8 @@
 {
   "_hinweis": "Einstellungen für das Dispositionssystem (Website /dispo). 'funkruf' steht vor jedem Funkrufnamen: 'Florian Neustadt' + 'LHF' + '1100/1'. 'fahrzeugtypen' ist die Auswahl beim Anlegen eines Fahrzeugs. Bei 'stichworte' ist 'aao' die Alarm- und Ausrückeordnung: Diese Fahrzeugtypen schlägt das System beim Alarmieren vor (die Leitstelle kann es ändern).",
   "funkruf": "Florian Neustadt",
+  "funkruf_drk": "Rotkreuz Neustadt",
+  "drk_typen": ["KdoW-OrgL", "RTW", "NEF", "ITW"],
   "fahrzeugtypen": ["LHF", "HLF", "LF", "TLF", "DLK", "RW", "GW-G", "Dekon-P", "WLF", "UAS", "KdoW", "ELW 1", "ELW 2", "RTW", "NEF", "ITW", "KdoW-OrgL"],
   "stichworte": [
     { "gruppe": "Brand", "kurz": "B:Klein", "text": "Kleinbrand (Mülleimer, Container, PKW)", "aao": ["LHF"] },

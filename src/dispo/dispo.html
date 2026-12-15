@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dispo · BF Neustadt</title>
-<link rel="stylesheet" href="/dispo/leaflet.css">
-<script src="/dispo/leaflet.js"></script>
+<title>Dispo</title>
+<link rel="stylesheet" href="/leaflet.css">
+<script src="/leaflet.js"></script>
 <style>
 :root{
   --bg:#0b0d10;--panel:#12161b;--panel2:#181d24;--line:#252c36;--line2:#323b48;
@@ -24,7 +24,17 @@ button{cursor:pointer}
 /* Kopfzeile */
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:0 18px;height:52px;background:#0f1216;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px}
-.brand i{width:10px;height:10px;background:var(--acc);transform:rotate(45deg);display:inline-block}
+.brand svg{width:28px;height:28px;flex:none}
+.brand b{display:block;font-size:13px;letter-spacing:.08em}
+.brand small{display:block;font-size:11px;font-weight:500;letter-spacing:.02em;text-transform:none;color:var(--tx2)}
+/* Feuerwehr */
+body[data-org=fw]{--acc:#e2231a;--acc2:#ff6b5f}
+body[data-org=fw] header{background:linear-gradient(90deg,#3a0b08 0%,#1a0d0c 28%,#0f1216 60%);border-bottom:2px solid var(--acc)}
+/* DRK */
+body[data-org=drk]{--acc:#d8102c;--acc2:#ff5c70;--bg:#0c0e12}
+body[data-org=drk] header{background:linear-gradient(90deg,#f3f4f6 0,#f3f4f6 230px,#0f1216 231px);border-bottom:2px solid var(--acc)}
+body[data-org=drk] header .brand{color:#14161a}body[data-org=drk] header .brand small{color:#5b6270}
+.orgtag{font-size:10px;font-weight:800;letter-spacing:.06em;padding:1px 5px;border-radius:3px;background:#fff;color:#c10f26;margin-left:6px;vertical-align:1px}
 .brand span{color:var(--tx2);font-weight:500;letter-spacing:.02em;text-transform:none}
 nav{display:flex;gap:2px;margin-left:12px}
 nav button{background:none;border:0;padding:16px 12px 14px;color:var(--tx2);border-bottom:2px solid transparent;font-weight:600}
@@ -40,7 +50,7 @@ nav button .cnt{margin-left:6px;background:var(--s0);color:#fff;border-radius:9p
 .tag.ls{border-color:var(--acc);color:var(--acc2)}
 .btn{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:7px 12px;font-weight:600}
 .btn:hover{border-color:#4a5566}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#140800}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.pri:hover{background:var(--acc2)}
 .btn.red{border-color:#7a1f27;color:#ff9aa2}
 .btn.sm{padding:4px 9px;font-size:12px}
@@ -123,7 +133,7 @@ tr:last-child td{border-bottom:0}
 label.f{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);margin:12px 0 5px;font-weight:600}
 input[type=text],select,textarea{width:100%;background:#0d1014;border:1px solid var(--line2);border-radius:6px;padding:8px 10px}
 textarea{min-height:70px;resize:vertical}
-input:focus,select:focus,textarea:focus{outline:2px solid rgba(255,106,26,.45);border-color:var(--acc)}
+input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(--acc) 50%,transparent);border-color:var(--acc)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;max-height:300px;overflow:auto;padding:2px}
@@ -138,7 +148,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(255,106,26,.45);b
 .befehle button b{font:800 16px var(--mono);color:var(--acc2);min-width:14px}
 .mini-keys{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
 .mini-keys button{padding:6px 0;border-radius:5px;border:1px solid var(--line2);background:#1b2129;font:700 14px var(--mono)}
-.mini-keys button.cur{background:var(--acc);color:#140800;border-color:var(--acc)}
+.mini-keys button.cur{background:var(--acc);color:#fff;border-color:var(--acc)}
 .toast{position:fixed;right:18px;bottom:18px;z-index:60;display:grid;gap:8px}
 .toast div{background:#2a0d11;border:1px solid #8e1d27;color:#ffd0d4;padding:10px 14px;border-radius:8px;max-width:380px}
 .toast div.ok{background:#0f2219;border-color:#1f6b45;color:#c8f5dc}
@@ -172,17 +182,17 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(255,106,26,.45);b
 .miss{color:#ffb37f;font-size:12px;margin-top:6px}
 </style>
 </head>
-<body>
-<div class="gate" id="gate"><div class="box"><div class="brand" style="justify-content:center"><i></i>Dispo</div><p class="muted" id="gateText">Verbinde …</p></div></div>
+<body data-org="__ORG__">
+<div class="gate" id="gate"><div class="box"><div class="brand" style="justify-content:center"><span class="logo2"></span><div><b>Dispositionssystem</b></div></div><p class="muted" id="gateText">Verbinde …</p></div></div>
 <header>
-  <div class="brand"><i></i>Dispo <span>BF Neustadt</span></div>
+  <div class="brand"><span id="logo"></span><div><b id="brandA">Dispo</b><small id="brandB"></small></div></div>
   <nav id="nav"></nav>
   <div class="spacer"></div>
   <button class="btn sm" id="soundBtn" title="Töne für Meldungen und Alarme">🔇 Ton aus</button>
   <div class="conn" id="conn"><b></b><span>offline</span></div>
   <div class="clock" id="clock">--:--:--</div>
   <div class="who" id="who"></div>
-  <a class="btn sm" href="/dispo/logout">Abmelden</a>
+  <a class="btn sm" href="/logout">Abmelden</a>
 </header>
 <main id="main"></main>
 <div id="mapWrap" hidden><div class="maptools" id="mapTools"></div><div id="mapEl"></div></div>
@@ -191,6 +201,17 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(255,106,26,.45);b
 <script>
 "use strict";
 const TZ = "Europe/Berlin";
+const ORG = document.body.dataset.org === "drk" ? "drk" : "fw";
+const LOGOS = {
+  fw: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5 13 12 15 7-2 12-7.5 12-15V7z" fill="var(--acc)"/><path d="M16 8.5c1.6 3.2 5 4.9 5 9.2a5 5 0 0 1-10 0c0-1.9.9-3.3 2-4.4.2 1.8 1.1 2.9 2.2 3.2-.7-2.8.2-5.7.8-8z" fill="#fff"/></svg>',
+  drk: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#fff" stroke="var(--acc)" stroke-width="2"/><path d="M5.5 17h5.5l2.5-6.5 4 12 3-8.5 1.5 3H26.5" fill="none" stroke="var(--acc)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+const BRAND = { fw: ["Leitstelle", "Berufsfeuerwehr Neustadt"], drk: ["Rettungsdienst", "DRK Neustadt"] };
+document.title = `Dispo · ${BRAND[ORG][1]}`;
+document.getElementById("logo").innerHTML = LOGOS[ORG];
+document.querySelector(".logo2").innerHTML = LOGOS[ORG].replace("<svg", '<svg style="width:40px;height:40px"');
+document.getElementById("brandA").textContent = BRAND[ORG][0];
+document.getElementById("brandB").textContent = BRAND[ORG][1];
 let ws = null, ich = null, cfg = null, S = null, online = new Set(), personal = [];
 let view = localStorage.getItem("dispo_view") || null;
 let modal = null; // {typ:'einsatz'|'neu'|'fz', ...}
@@ -202,7 +223,13 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const uhr = (ms) => new Date(ms).toLocaleTimeString("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 const uhrs = (ms) => new Date(ms).toLocaleTimeString("de-DE", { timeZone: TZ });
 const seit = (ms) => { const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? "gerade" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
-const funk = (f) => `${cfg.funkruf} ${f.typ} ${f.kennung}`;
+const praefix = (f) => (f.org === "drk" ? cfg.funkrufDrk : cfg.funkruf);
+const funk = (f) => `${praefix(f)} ${f.typ} ${f.kennung}`;
+const istDrk = (f) => f.org === "drk";
+const drkTag = (f) => (istDrk(f) && ORG === "fw" ? '<span class="orgtag">DRK</span>' : "");
+const sichtbar = (f) => ORG === "fw" || istDrk(f);
+const meineFz = () => S.fahrzeuge.filter(sichtbar);
+const darfVerwalten = (f) => ich.ls || (ich.wl && (f.org || "fw") === ORG);
 const kurzfunk = (f) => `${f.typ} ${f.kennung}`;
 const person = (id) => id ? (S.personen[id] || personal.find((p) => p.id === id)?.name || "Unbekannt") : "–";
 const fzById = (id) => S.fahrzeuge.find((f) => f.id === id);
@@ -259,13 +286,13 @@ setInterval(() => {
 // ---------- Verbindung ----------
 function connect() {
   const proto = location.protocol === "https:" ? "wss" : "ws";
-  ws = new WebSocket(`${proto}://${location.host}/dispo/ws`);
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
   ws.onopen = () => { retry = 0; setConn(true); };
   ws.onmessage = (e) => { if (e.data === "pong") return; onMsg(JSON.parse(e.data)); };
   ws.onclose = async (e) => {
     setConn(false);
-    if (e.code === 4001) { location.href = "/dispo/login"; return; }
-    try { const r = await fetch("/dispo/me", { cache: "no-store" }); if (r.status === 401) { location.href = "/dispo/login"; return; } } catch (_) {}
+    if (e.code === 4001) { location.href = "/login"; return; }
+    try { const r = await fetch("/me", { cache: "no-store" }); if (r.status === 401) { location.href = "/login"; return; } } catch (_) {}
     setTimeout(connect, Math.min(15000, 1000 * 2 ** retry++));
   };
 }
@@ -277,7 +304,7 @@ function onMsg(m) {
     case "hallo":
       ich = m.ich; cfg = m.config;
       if (!view || (view === "ls" && !ich.ls)) view = ich.ls ? "ls" : "fz";
-      $("who").innerHTML = `<strong>${esc(ich.name)}</strong> ${ich.ls ? '<span class="tag ls">Leitstelle</span>' : ich.wl ? '<span class="tag">Wachleitung</span>' : ""}`;
+      $("who").innerHTML = `<strong>${esc(ich.name)}</strong> ${ich.ls ? '<span class="tag ls">Leitstelle</span>' : ich.wl ? `<span class="tag">${ORG === "drk" ? "DRK-Leitung" : "Wachleitung"}</span>` : ""}`;
       break;
     case "state":
       S = m.s; online = new Set(m.online);
@@ -289,7 +316,7 @@ function onMsg(m) {
     case "hyd": HYD = m.list; if (map) drawMap(); if (modal) renderModal(); break;
     case "info": if (ich.wl) toast(m.text, true); break;
     case "fehler": toast(m.text); break;
-    case "abgelaufen": location.href = "/dispo/login"; break;
+    case "abgelaufen": location.href = "/login"; break;
     case "meldung": if (ich.ls) play(m.status === 0 ? "s0" : "s5"); break;
     case "alarm": { const f = meinFz(); if (f && f.id === m.fz) { play("alarm"); if (view !== "fz") { view = "fz"; render(); } } break; }
     case "befehl": { const f = meinFz(); if (f && f.id === m.fz) play("befehl"); break; }
@@ -305,7 +332,7 @@ function render() {
   const tabs = [["fz", "Mein Fahrzeug" + (f && f.alarm ? ' <span class="cnt">ALARM</span>' : "")], ["lage", "Lage"], ["karte", "Karte"]];
   if (ich.ls) tabs.unshift(["ls", "Leitstelle" + (offen ? ` <span class="cnt">${offen}</span>` : "")]);
   $("nav").innerHTML = tabs.map(([k, t]) => `<button class="${view === k ? "on" : ""}" data-view="${k}">${t}</button>`).join("");
-  document.title = (offen && ich.ls ? `(${offen}) ` : f && f.alarm ? "ALARM · " : "") + "Dispo · BF Neustadt";
+  document.title = (offen && ich.ls ? `(${offen}) ` : f && f.alarm ? "ALARM · " : "") + `Dispo · ${BRAND[ORG][1]}`;
   $("mapWrap").hidden = view !== "karte";
   $("main").style.display = view === "karte" ? "none" : "";
   if (view === "karte") { initMap(); renderMapTools(); drawMap(); }
@@ -315,10 +342,10 @@ function render() {
 
 function tafel(interaktiv) {
   const kannNeu = ich.wl;
-  const rows = S.fahrzeuge.map((f) => {
+  const rows = meineFz().map((f) => {
     const e = f.einsatz !== null ? einsatzByNr(f.einsatz) : null;
     return `<tr class="${interaktiv ? "click" : ""}" data-fz="${f.id}">
-      <td class="fr">${esc(kurzfunk(f))}<small>${esc(cfg.funkruf)}</small></td>
+      <td class="fr">${esc(kurzfunk(f))}${drkTag(f)}<small>${esc(praefix(f))}</small></td>
       <td>${stat(f)}${f.alarm ? ' <span class="tag blink" style="border-color:var(--s0);color:#ff5c69">Alarm</span>' : ""}</td>
       <td class="mono dim">${uhr(f.statusSeit)}</td>
       <td>${f.fzf ? `<span class="dot ${online.has(f.fzf) ? "on" : ""}"></span>${esc(person(f.fzf))}` : '<span class="dim">kein FzF</span>'}${f.besatzung.length ? ` <span class="dim">+${f.besatzung.length}</span>` : ""}</td>
@@ -326,19 +353,19 @@ function tafel(interaktiv) {
     </tr>`;
   }).join("");
   return `<div class="panel">
-    <div class="ph"><h2>Fahrzeugtafel</h2><span class="dim">${S.fahrzeuge.length} im Dienst · ${S.fahrzeuge.filter(frei).length} frei</span><div class="spacer"></div>${kannNeu ? '<button class="btn sm pri" data-act="fz-neu">+ Fahrzeug</button>' : ""}</div>
-    ${S.fahrzeuge.length ? `<table><thead><tr><th>Fahrzeug</th><th>Status</th><th>seit</th><th>Fahrzeugführer</th><th>Einsatz</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="empty">Noch keine Fahrzeuge im Dienst.${kannNeu ? " Lege oben rechts eins an." : " Die Leitstelle oder Wachleitung legt sie an."}</div>`}
+    <div class="ph"><h2>Fahrzeugtafel</h2><span class="dim">${meineFz().length} im Dienst · ${meineFz().filter(frei).length} frei</span><div class="spacer"></div>${kannNeu ? '<button class="btn sm pri" data-act="fz-neu">+ Fahrzeug</button>' : ""}</div>
+    ${meineFz().length ? `<table><thead><tr><th>Fahrzeug</th><th>Status</th><th>seit</th><th>Fahrzeugführer</th><th>Einsatz</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="empty">Noch keine Fahrzeuge im Dienst.${kannNeu ? " Lege oben rechts eins an." : " Die Leitstelle oder Wachleitung legt sie an."}</div>`}
   </div>`;
 }
 
 function einsatzListe(nurOffen) {
-  const list = S.einsaetze.filter((e) => e.offen === nurOffen).slice(0, nurOffen ? 50 : 10);
+  const list = S.einsaetze.filter((e) => e.offen === nurOffen && (ORG === "fw" || e.alle.some((id) => istDrk(fzById(id) || {})))).slice(0, nurOffen ? 50 : 10);
   if (!list.length) return `<div class="empty">${nurOffen ? "Keine laufenden Einsätze." : "Noch nichts abgeschlossen."}</div>`;
   return list.map((e) => `<div class="einsatz" data-einsatz="${e.nr}">
     <div class="row"><span class="sw">${esc(e.stichwort)}</span><span class="einr">${esc(e.nummer)}</span><div class="spacer"></div><span class="mono dim">${uhr(e.angelegt)}</span></div>
     <div style="font-weight:600;margin-top:2px">${esc(e.adresse)}</div>
     <div class="dim" style="font-size:12px">${esc(e.text)}</div>
-    ${e.fahrzeuge.length ? `<div class="chips">${e.fahrzeuge.map((id) => fzById(id)).filter(Boolean).map((f) => `<span class="chip">${sn(f.status)}${esc(kurzfunk(f))}</span>`).join("")}</div>` : nurOffen ? '<div class="miss">Keine Fahrzeuge gebunden</div>' : ""}
+    ${e.fahrzeuge.length ? `<div class="chips">${e.fahrzeuge.map((id) => fzById(id)).filter(Boolean).map((f) => `<span class="chip">${sn(f.status)}${esc(kurzfunk(f))}${drkTag(f)}</span>`).join("")}</div>` : nurOffen ? '<div class="miss">Keine Fahrzeuge gebunden</div>' : ""}
   </div>`).join("");
 }
 
@@ -391,7 +418,7 @@ function viewFz() {
   return `<div class="mfz">
     <div>
       <div class="panel"><div class="pb" style="padding:20px">
-        <div class="callsign">${esc(cfg.funkruf)}<b>${esc(kurzfunk(f))}</b></div>
+        <div class="callsign">${esc(praefix(f))}<b>${esc(kurzfunk(f))}</b></div>
         <div class="row" style="margin-top:8px"><span class="tag ${istFzf ? "ls" : ""}">${istFzf ? "Fahrzeugführer" : "Besatzung"}</span><span class="dim">FzF: ${esc(person(f.fzf))}${f.besatzung.length ? " · Besatzung: " + f.besatzung.map((x) => esc(person(x))).join(", ") : ""}</span></div>
         <div class="bigstatus">${sn(f.status)}<div><div class="t">${esc(cfg.status[f.status].text)}</div><div class="dim">seit ${uhr(f.statusSeit)} · ${seit(f.statusSeit)}</div></div></div>
         ${f.sprechwunsch !== null ? `<div class="note ${f.sprechwunsch === 0 ? "red" : "blue"}"><div class="code blink">${f.sprechwunsch}</div><div><b>${f.sprechwunsch === 0 ? "Priorisierter Sprechwunsch" : "Sprechwunsch"} gesendet</b><div class="dim">Warte auf Sprechaufforderung der Leitstelle.</div></div></div>` : ""}
@@ -469,7 +496,7 @@ function initMap() {
   if (map || typeof L === "undefined") return;
   map = L.map("mapEl", { crs: L.CRS.Simple, minZoom: -3, maxZoom: 2, zoomSnap: 0.25, zoomDelta: 0.5, attributionControl: false, maxBoundsViscosity: 0.6 });
   const b = L.latLngBounds([[0, 0], [KH, KW]]);
-  L.imageOverlay("/dispo/karte.webp", b).addTo(map);
+  L.imageOverlay("/karte.webp", b).addTo(map);
   map.setMaxBounds(b.pad(0.25));
   map.fitBounds(b);
   ortLayer = L.layerGroup(); lineLayer = L.layerGroup().addTo(map); hydLayer = L.layerGroup().addTo(map); einsLayer = L.layerGroup().addTo(map);
@@ -496,7 +523,7 @@ function renderMapTools() {
     : `<div class="leg">${leg}</div><div class="spacer"></div>
       <label><input type="checkbox" data-act2="orte" ${zeigeOrte ? "checked" : ""}> Wache, Krankenhaus, Orte</label>
       <span class="dim">${HYD.length} Hydranten</span>
-      ${ich.wl ? `<button class="btn sm ${hydEdit ? "pri" : ""}" data-act="hyd-edit">${hydEdit ? "Bearbeiten beenden" : "Hydranten bearbeiten"}</button><button class="btn sm" data-act="hyd-import">Importieren</button>` : ""}`;
+      ${ich.wl && ORG === "fw" ? `<button class="btn sm ${hydEdit ? "pri" : ""}" data-act="hyd-edit">${hydEdit ? "Bearbeiten beenden" : "Hydranten bearbeiten"}</button><button class="btn sm" data-act="hyd-import">Importieren</button>` : ""}`;
   $("mapEl").classList.toggle("pick", !!pick || hydEdit);
   if (map) setTimeout(() => map.invalidateSize(), 0);
 }
@@ -523,7 +550,7 @@ function drawMap() {
     m.addTo(hydLayer);
   }
   const f = meinFz();
-  for (const e of S.einsaetze.filter((x) => x.offen && x.pos)) {
+  for (const e of S.einsaetze.filter((x) => x.offen && x.pos && (ORG === "fw" || x.alle.some((id) => istDrk(fzById(id) || {}))))) {
     L.marker(ll(e.pos.x, e.pos.y), { zIndexOffset: 1000, icon: L.divIcon({ className: "", html: `<div class="eins"><b></b><span>${esc(e.stichwort)}</span></div>`, iconSize: [18, 18], iconAnchor: [9, 9] }) })
       .bindPopup(`<b class="sw">${esc(e.stichwort)}</b> <span class="einr">${esc(e.nummer)}</span><br><b>${esc(e.adresse)}</b><br><span class="dim">${esc(e.text)}</span><br><button class="btn sm" style="margin-top:8px" data-einsatz="${e.nr}">Einsatz öffnen</button>`)
       .addTo(einsLayer);
@@ -621,16 +648,18 @@ function modalFz() {
   const f = fzById(modal.id);
   if (!f) return "";
   const e = f.einsatz !== null ? einsatzByNr(f.einsatz) : null;
-  const personen = personal.length ? personal : Object.entries(S.personen).map(([id, name]) => ({ id, name }));
+  const drkLeute = Object.entries(S.personen).filter(([id]) => (S.orgs || {})[id] === "drk").map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "de"));
+  const personen = istDrk(f) ? drkLeute : personal.length ? personal : Object.entries(S.personen).filter(([id]) => (S.orgs || {})[id] !== "drk").map(([id, name]) => ({ id, name }));
+  const typen = istDrk(f) ? cfg.drkTypen : cfg.typen;
   const crew = modal.crew;
   return `<div class="ph"><h3>${esc(funk(f))}</h3><button class="x" data-close="1">×</button></div>
   <div class="pb">
     <div class="row">${stat(f)}<span class="dim">seit ${uhr(f.statusSeit)}</span>${e ? `<span class="einr" data-einsatz="${e.nr}" style="cursor:pointer">${esc(e.nummer)} ${esc(e.stichwort)}</span>` : ""}</div>
     ${ich.ls ? `<label class="f">Status setzen (Leitstelle)</label><div class="mini-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((s) => `<button class="${f.status === s ? "cur" : ""}" data-lsstatus="${s}" title="${esc(cfg.status[s].text)}">${s}</button>`).join("")}</div>
       <label class="f">An Fahrzeug senden</label><div class="befehle">${Object.entries(cfg.befehle).map(([k, t]) => `<button data-befehl="${k}"><b>${k}</b>${esc(t)}</button>`).join("")}</div>` : ""}
-    ${ich.wl ? `<label class="f">Fahrzeug</label>
+    ${darfVerwalten(f) ? `<label class="f">Fahrzeug</label>
       <div class="row" style="flex-wrap:nowrap">
-        <select id="feTyp" data-keep="fetyp" style="width:160px">${[...new Set([...cfg.typen, f.typ])].map((t) => `<option ${t === f.typ ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+        <select id="feTyp" data-keep="fetyp" style="width:160px">${[...new Set([...typen, f.typ])].map((t) => `<option ${t === f.typ ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
         <input type="text" id="feKen" data-keep="feken" value="${esc(f.kennung)}" maxlength="20" placeholder="1100/1">
         <button class="btn" data-act="fz-edit">Ändern</button>
       </div>
@@ -639,20 +668,24 @@ function modalFz() {
       <label class="f">Besatzung</label>
       <input type="text" data-keep="crewq" id="crewQ" placeholder="Suchen …" style="margin-bottom:6px">
       <div class="pick" style="max-height:220px">${personen.filter((p) => p.id !== crew.fzf).filter((p) => !modal.q || p.name.toLowerCase().includes(modal.q)).map((p) => `<label class="${crew.bes.has(p.id) ? "on" : ""}"><input type="checkbox" data-crew="bes" value="${esc(p.id)}" ${crew.bes.has(p.id) ? "checked" : ""}><span>${esc(p.name)}</span></label>`).join("")}</div>
-      <div class="hint">Wer schon auf einem anderen Fahrzeug sitzt, wird dort ausgetragen.</div>
+      <div class="hint">${istDrk(f) ? "Zur Auswahl stehen alle, die sich schon einmal im DRK-Dispo angemeldet haben. " : ""}Wer schon auf einem anderen Fahrzeug sitzt, wird dort ausgetragen.</div>
       <div class="row" style="margin-top:14px"><button class="btn pri" data-act="crew">Besatzung speichern</button><div class="spacer"></div><button class="btn red" data-act="fz-del">${modal.delOk ? "Wirklich außer Dienst?" : "Außer Dienst nehmen"}</button></div>` : ""}
   </div>`;
 }
 
 function modalFzNeu() {
-  const typ = modal.typ2 || cfg.typen[0];
+  const org = ich.ls ? modal.org || "fw" : ORG;
+  const typen = org === "drk" ? cfg.drkTypen : cfg.typen;
+  const typ = typen.includes(modal.typ2) ? modal.typ2 : typen[0];
+  const pre = org === "drk" ? cfg.funkrufDrk : cfg.funkruf;
   return `<div class="ph"><h3>Fahrzeug in Dienst nehmen</h3><button class="x" data-close="1">×</button></div>
   <div class="pb">
+    ${ich.ls ? `<label class="f">Organisation</label><select id="fnOrg"><option value="fw" ${org === "fw" ? "selected" : ""}>Feuerwehr</option><option value="drk" ${org === "drk" ? "selected" : ""}>DRK</option></select>` : ""}
     <div class="grid2">
-      <div><label class="f">Typ</label><select id="fnTyp" data-keep="fntyp">${cfg.typen.map((t) => `<option ${t === typ ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
+      <div><label class="f">Typ</label><select id="fnTyp">${typen.map((t) => `<option ${t === typ ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
       <div><label class="f">Kennung</label><input type="text" id="fnKen" data-keep="fnken" placeholder="1100/1" maxlength="20"></div>
     </div>
-    <div class="hint" id="fnPrev">Funkrufname: ${esc(cfg.funkruf)} ${esc(typ)} …</div>
+    <div class="hint" id="fnPrev" data-pre="${esc(pre)}">Funkrufname: ${esc(pre)} ${esc(typ)} …</div>
     <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn" data-close="1">Abbrechen</button><button class="btn pri" data-act="fz-anlegen">In Dienst nehmen</button></div>
   </div>`;
 }
@@ -680,8 +713,8 @@ document.addEventListener("click", (ev) => {
   if (d.entf) return send({ t: "einsatz_entfernen", nr: modal.nr, fz: d.entf });
   if (d.einsatz) return openModal({ typ: "einsatz", nr: Number(d.einsatz), sel: new Set() });
   if (d.fz) {
-    if (!(ich.ls || ich.wl)) return;
     const f = fzById(d.fz);
+    if (!f || !darfVerwalten(f)) return;
     return openModal({ typ: "fz", id: d.fz, crew: { fzf: f.fzf || "", bes: new Set(f.besatzung) }, q: "" });
   }
   switch (d.act) {
@@ -725,7 +758,7 @@ document.addEventListener("click", (ev) => {
     case "fz-anlegen": {
       const typ = $("fnTyp").value, kennung = $("fnKen").value.trim();
       if (!kennung) return toast("Bitte eine Kennung angeben, z. B. 1100/1.");
-      send({ t: "fz_neu", typ, kennung }); return closeModal();
+      send({ t: "fz_neu", typ, kennung, org: ich.ls ? modal.org || "fw" : ORG }); return closeModal();
     }
   }
 });
@@ -747,12 +780,13 @@ document.addEventListener("change", (ev) => {
   if (t.dataset.crew === "fzf") { modal.crew.fzf = t.value; modal.crew.bes.delete(t.value); return renderModal(); }
   if (t.dataset.crew === "bes") { t.checked ? modal.crew.bes.add(t.value) : modal.crew.bes.delete(t.value); return renderModal(); }
   if (t.id === "fnTyp") { modal.typ2 = t.value; return renderModal(); }
+  if (t.id === "fnOrg") { modal.org = t.value; return renderModal(); }
 });
 
 document.addEventListener("input", (ev) => {
   const t = ev.target;
   if (t.id === "crewQ" && modal) { modal.q = t.value.trim().toLowerCase(); renderModal(); }
-  if (t.id === "fnKen") $("fnPrev").textContent = `Funkrufname: ${cfg.funkruf} ${$("fnTyp").value} ${t.value.trim() || "…"}`;
+  if (t.id === "fnKen") $("fnPrev").textContent = `Funkrufname: ${$("fnPrev").dataset.pre} ${$("fnTyp").value} ${t.value.trim() || "…"}`;
 });
 
 document.addEventListener("keydown", (ev) => {
