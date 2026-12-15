@@ -1,0 +1,38 @@
+# Worker "dispo-system": Dispositionssystem der Feuerwehr (https://dispo-system.nikesieg0.workers.dev)
+# Enthält das Live-System (Durable Object "Dispo") für Feuerwehr UND DRK.
+name = "dispo-system"
+main = "src/dispo/worker.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[assets]
+directory = "./public-dispo"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+[vars]
+DISPO_ORG = "fw"
+DISCORD_APPLICATION_ID = "1564641901481566248"
+DISCORD_GUILD_ID = "1506205676136038491"
+DISPO_LEITSTELLE_ROLE = "1506695785549664377"
+
+[[durable_objects.bindings]]
+name = "DISPO"
+class_name = "Dispo"
+
+# Übernimmt das Live-System (Fahrzeuge, Hydranten, Einsätze) aus dem Bot-Worker
+[[migrations]]
+tag = "v1"
+  [[migrations.transferred_classes]]
+  from = "Dispo"
+  from_script = "feuerwehr-rp-verwaltung"
+  to = "Dispo"
+
+# Gleiche D1 wie der Bot (Personal, Einstellungen). Migrationen spielt der Bot ein.
+[[d1_databases]]
+binding = "DB"
+database_name = "feuerwehr-rp-verwaltung"
+database_id = "4184ff0c-6aa9-48fe-8673-6e1de12bd826"

@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
-import type { Env } from "../env";
+import type { DispoEnv, Org } from "./env";
 import type { DispoUser } from "./auth";
-import { BEFEHLE, FAHRZEUGTYPEN, FUNKRUF, MELDE_STATUS, STATUS, STICHWORTE } from "./fms";
+import { BEFEHLE, DRK_TYPEN, FAHRZEUGTYPEN, FUNKRUF, FUNKRUF_DRK, MELDE_STATUS, STATUS, STICHWORTE } from "./fms";
 
 /**
  * Live-Betrieb des Dispositionssystems: ein Durable Object für den ganzen Server.
@@ -12,6 +12,7 @@ import { BEFEHLE, FAHRZEUGTYPEN, FUNKRUF, MELDE_STATUS, STATUS, STICHWORTE } fro
 
 export interface Fahrzeug {
   id: string;
+  org?: Org; // fehlt = Feuerwehr
   typ: string;
   kennung: string; // "1100/1"
   fzf: string | null; // User-ID Fahrzeugführer
@@ -64,11 +65,12 @@ interface State {
   einsaetze: Einsatz[];
   meldungen: Meldung[];
   personen: Record<string, string>; // User-ID → Anzeigename
+  orgs: Record<string, Org>; // User-ID → Feuerwehr oder DRK
   hydranten: Hydrant[];
   zaehler: { tag: string; n: number; nr: number; meldung: number };
 }
 
-const LEER: State = { fahrzeuge: [], einsaetze: [], meldungen: [], personen: {}, hydranten: [], zaehler: { tag: "", n: 0, nr: 0, meldung: 0 } };
+const LEER: State = { fahrzeuge: [], einsaetze: [], meldungen: [], personen: {}, orgs: {}, hydranten: [], zaehler: { tag: "", n: 0, nr: 0, meldung: 0 } };
 const MAX_ABGESCHLOSSEN = 30;
 const MAX_MELDUNGEN = 50;
 const PERSONAL_TTL = 5 * 60_000;
@@ -86,11 +88,11 @@ function pos(v: any): { x: number; y: number } | null {
 
 type Msg = Record<string, any>;
 
-export class Dispo extends DurableObject<Env> {
+export class Dispo extends DurableObject<DispoEnv> {
   private s: State = structuredClone(LEER);
   private personal: { at: number; list: { id: string; name: string }[] } | null = null;
 
-  constructor(ctx: DurableObjectState, env: Env) {
+  constructor(ctx: DurableObjectState, env: DispoEnv) {
     super(ctx, env);
     // Herzschlag der Browser beantworten, ohne das Objekt zu wecken
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
@@ -107,18 +109,20 @@ export class Dispo extends DurableObject<Env> {
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
     pair[1].serializeAttachment(user);
-    if (this.s.personen[user.id] !== user.name) {
+    user.org = user.org ?? "fw";
+    if (this.s.personen[user.id] !== user.name || this.s.orgs[user.id] !== user.org) {
       this.s.personen[user.id] = user.name;
+      this.s.orgs[user.id] = user.org;
       await this.save();
     }
     this.send(pair[1], {
       t: "hallo",
-      ich: { id: user.id, name: user.name, ls: user.ls, wl: user.wl },
-      config: { funkruf: FUNKRUF, typen: FAHRZEUGTYPEN, stichworte: STICHWORTE, status: STATUS, befehle: BEFEHLE, melde: MELDE_STATUS },
+      ich: { id: user.id, name: user.name, ls: user.ls, wl: user.wl, org: user.org },
+      config: { funkruf: FUNKRUF, funkrufDrk: FUNKRUF_DRK, typen: user.org === "drk" ? DRK_TYPEN : FAHRZEUGTYPEN, drkTypen: DRK_TYPEN, stichworte: STICHWORTE, status: STATUS, befehle: BEFEHLE, melde: MELDE_STATUS },
     });
     this.send(pair[1], { t: "state", s: this.oeffentlich(), online: this.online() });
     this.send(pair[1], { t: "hyd", list: this.s.hydranten });
-    if (user.wl) this.send(pair[1], { t: "personal", list: await this.personalListe() });
+    if (user.wl && user.org === "fw") this.send(pair[1], { t: "personal", list: await this.personalListe() });
     this.broadcastOnline();
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
@@ -237,12 +241,15 @@ export class Dispo extends DurableObject<Env> {
 
       case "fz_neu": {
         this.wl(u);
+        const org: Org = u.org === "drk" ? "drk" : m.org === "drk" && u.ls ? "drk" : "fw";
         const typ = String(m.typ ?? "").trim();
+        if (org === "drk" && !DRK_TYPEN.includes(typ)) throw new Error(`Das DRK kann nur ${DRK_TYPEN.join(", ")} anlegen.`);
         const kennung = String(m.kennung ?? "").trim().slice(0, 20);
         if (!typ || !kennung) throw new Error("Typ und Kennung angeben (z. B. LHF und 1100/1).");
         if (this.s.fahrzeuge.some((f) => f.typ === typ && f.kennung === kennung)) throw new Error("Dieses Fahrzeug gibt es schon.");
         this.s.fahrzeuge.push({
           id: crypto.randomUUID().slice(0, 8),
+          org,
           typ: typ.slice(0, 20),
           kennung,
           fzf: null,
@@ -259,11 +266,11 @@ export class Dispo extends DurableObject<Env> {
       }
 
       case "fz_bearbeiten": {
-        this.wl(u);
-        const fz = this.fz(m.fz);
+        const fz = this.verwalte(u, m.fz);
         const typ = String(m.typ ?? "").trim().slice(0, 20);
         const kennung = String(m.kennung ?? "").trim().slice(0, 20);
         if (!typ || !kennung) throw new Error("Typ und Kennung angeben (z. B. LHF und 1100/1).");
+        if (fz.org === "drk" && !DRK_TYPEN.includes(typ)) throw new Error(`Das DRK kann nur ${DRK_TYPEN.join(", ")} haben.`);
         if (this.s.fahrzeuge.some((f) => f.id !== fz.id && f.typ === typ && f.kennung === kennung)) throw new Error("Dieses Fahrzeug gibt es schon.");
         if (fz.typ === typ && fz.kennung === kennung) return null;
         const alt = this.funk(fz);
@@ -275,8 +282,7 @@ export class Dispo extends DurableObject<Env> {
       }
 
       case "fz_loeschen": {
-        this.wl(u);
-        const fz = this.fz(m.fz);
+        const fz = this.verwalte(u, m.fz);
         if (fz.einsatz !== null) this.loese(fz, now, "außer Dienst");
         this.s.fahrzeuge = this.s.fahrzeuge.filter((f) => f.id !== fz.id);
         for (const x of this.s.meldungen) if (x.fz === fz.id && !x.quittiert) x.quittiert = { von: u.id, at: now, code: "–" };
@@ -284,8 +290,7 @@ export class Dispo extends DurableObject<Env> {
       }
 
       case "fz_besatzung": {
-        this.wl(u);
-        const fz = this.fz(m.fz);
+        const fz = this.verwalte(u, m.fz);
         const fzf = m.fzf ? String(m.fzf) : null;
         const besatzung = [...new Set((Array.isArray(m.besatzung) ? m.besatzung : []).map(String))].filter((x) => x !== fzf).slice(0, 9);
         // Niemand sitzt auf zwei Fahrzeugen
@@ -365,6 +370,7 @@ export class Dispo extends DurableObject<Env> {
 
       case "hyd_set": {
         this.wl(u);
+        this.nurFw(u);
         const h = m.h ?? {};
         const p = pos(h);
         if (!p) throw new Error("Position liegt nicht auf der Karte.");
@@ -386,6 +392,7 @@ export class Dispo extends DurableObject<Env> {
 
       case "hyd_del": {
         this.wl(u);
+        this.nurFw(u);
         const n = this.s.hydranten.length;
         this.s.hydranten = this.s.hydranten.filter((x) => x.id !== m.id);
         return n === this.s.hydranten.length ? null : ev;
@@ -393,6 +400,7 @@ export class Dispo extends DurableObject<Env> {
 
       case "hyd_import": {
         this.wl(u);
+        this.nurFw(u);
         const list = Array.isArray(m.list) ? m.list : [];
         let n = 0;
         for (const h of list) {
@@ -493,6 +501,18 @@ export class Dispo extends DurableObject<Env> {
     if (!u.ls) throw new Error("Nur die Leitstelle darf das.");
   }
 
+  /** Fahrzeug, das diese Person verwalten darf (Leitstelle alle, Wachleitung/DRK-Leitung nur die eigenen). */
+  private verwalte(u: DispoUser, id: unknown): Fahrzeug {
+    this.wl(u);
+    const fz = this.fz(id);
+    if (!u.ls && (fz.org ?? "fw") !== (u.org ?? "fw")) throw new Error("Dieses Fahrzeug gehört zu einer anderen Organisation.");
+    return fz;
+  }
+
+  private nurFw(u: DispoUser) {
+    if ((u.org ?? "fw") !== "fw") throw new Error("Nur die Feuerwehr darf das.");
+  }
+
   private wl(u: DispoUser) {
     if (!u.wl) throw new Error("Nur Leitstelle oder Wachleitung dürfen das.");
   }
@@ -510,6 +530,7 @@ export class Dispo extends DurableObject<Env> {
   private async personalListe() {
     if (this.personal && Date.now() - this.personal.at < PERSONAL_TTL) return this.personal.list;
     try {
+      if (!this.env.DB) return [];
       const { results } = await this.env.DB.prepare(
         "SELECT user_id, name, dienstnummer FROM personal WHERE guild_id = ? AND status = 'aktiv' ORDER BY dienstnummer",
       ).bind(this.env.DISCORD_GUILD_ID).all<{ user_id: string; name: string; dienstnummer: number | null }>();

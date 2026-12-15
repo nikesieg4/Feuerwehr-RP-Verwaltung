@@ -58,22 +58,35 @@ jobs:
       - name: Datenbank aktualisieren (D1-Migrationen)
         run: npx wrangler d1 migrations apply DB --remote
 
+      # Reihenfolge wichtig: Zuerst übernimmt "dispo-system" das Live-System, dann folgen DRK-Worker und Bot.
+      - name: Dispo Feuerwehr ausspielen (dispo-system)
+        run: npx wrangler deploy -c wrangler.dispo.toml
+
+      - name: Dispo DRK ausspielen (dispo-system-drk)
+        run: npx wrangler deploy -c wrangler.drk.toml
+
       - name: Bot auf Cloudflare ausspielen
         run: npx wrangler deploy | tee /tmp/deploy.log
 
-      - name: Bot-Secrets an Cloudflare übergeben
+      - name: Secrets an Cloudflare übergeben
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
         run: |
-          node -e '
-            const s = {};
-            for (const k of ["DISCORD_BOT_TOKEN", "DISCORD_CLIENT_SECRET"]) if (process.env[k]) s[k] = process.env[k];
-            require("fs").writeFileSync("/tmp/secrets.json", JSON.stringify(s));
-            console.log("Secrets:", Object.keys(s).join(", ") || "keine");
-          '
-          if [ "$(cat /tmp/secrets.json)" != "{}" ]; then npx wrangler secret bulk /tmp/secrets.json; fi
-          rm -f /tmp/secrets.json
+          put() { # $1 = Config, Rest = Namen der Secrets
+            cfg="$1"; shift
+            node -e '
+              const s = {};
+              for (const k of process.argv.slice(1)) if (process.env[k]) s[k] = process.env[k];
+              require("fs").writeFileSync("/tmp/secrets.json", JSON.stringify(s));
+              console.log("Secrets:", Object.keys(s).join(", ") || "keine");
+            ' "$@"
+            if [ "$(cat /tmp/secrets.json)" != "{}" ]; then npx wrangler secret bulk /tmp/secrets.json -c "$cfg"; fi
+            rm -f /tmp/secrets.json
+          }
+          put wrangler.toml DISCORD_BOT_TOKEN
+          put wrangler.dispo.toml DISCORD_BOT_TOKEN DISCORD_CLIENT_SECRET
+          put wrangler.drk.toml DISCORD_CLIENT_SECRET
 
       - name: Slash-Commands bei Discord registrieren
         env:

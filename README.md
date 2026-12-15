@@ -17,7 +17,7 @@ Discord-Bot für die **Berufsfeuerwehr Neustadt RP** (Notruf Hamburg). Läuft au
 | 🏖️ **Abmeldungen** | Panel mit Formular (von, bis, Grund), endet automatisch, „Vorzeitig zurück“-Knopf, `/abmeldung liste`. |
 | 🎫 **Tickets** | Allgemein, Beschwerde, Leitung, Lehrgang. Privater Kanal, Übernehmen, Schließen, Protokoll. |
 | 🪪 **Bewerbungen** | 15 Fragen in 3 Teilen, Annehmen/Ablehnen mit DM. |
-| 📟 **Dispositionssystem** | Website unter `/dispo` mit Discord-Login. Statusgeber 0–9 (FMS) für Fahrzeugführer, Leitstelle bekommt Status 0 und 5 als Meldung mit Ton und quittiert mit `J` oder einem anderen FMS-Kurztext. Leitstelle und Wachleitung nehmen Fahrzeuge in Dienst (`Florian Neustadt LHF 1100/1`) und tragen Fahrzeugführer und Besatzung ein. Die Leitstelle legt Einsätze mit Stichwort an, alarmiert (Vorschlag nach AAO), alarmiert nach und schließt ab. Alles live, ohne D1 im laufenden Betrieb. |
+| 📟 **Dispositionssystem** | Eigene Website (siehe unten) mit Discord-Login. Statusgeber 0–9 (FMS) für Fahrzeugführer, Leitstelle bekommt Status 0 und 5 als Meldung mit Ton und quittiert mit `J` oder einem anderen FMS-Kurztext. Leitstelle und Wachleitung nehmen Fahrzeuge in Dienst (`Florian Neustadt LHF 1100/1`) und tragen Fahrzeugführer und Besatzung ein. Die Leitstelle legt Einsätze mit Stichwort an, alarmiert (Vorschlag nach AAO), alarmiert nach und schließt ab. Alles live, ohne D1 im laufenden Betrieb. |
 | ↕️ **Listen** | `/posten was:Dienstnummern-Liste` und `Rangordnung` – aktualisieren sich bei jeder Änderung von selbst. |
 
 **Datenbank sparsam:** Einstellungen werden 60 Sekunden zwischengespeichert, Rollen kommen von Discord (nicht aus D1), Lehrgang-Anträge brauchen gar keine Datenbank. Der Cron läuft stündlich und macht 3 kleine Abfragen (Wochenwechsel, abgelaufene Warns, abgelaufene Abmeldungen). Keine Online-Anzeige mehr (die Dauerverbindung zu Discord hat das Gratis-Kontingent für Durable Objects aufgebraucht); Befehle und Knöpfe funktionieren trotzdem. Das Leaderboard wird nur bei Schicht-Aktionen neu berechnet.
@@ -71,23 +71,30 @@ Alles im Ordner [`content/`](content):
 /posten was:Rangordnung           (in #rangordnung)
 ```
 
-## Dispositionssystem einrichten (einmalig)
+## Dispositionssystem (eigene Worker)
 
-1. **Discord Developer Portal** → Anwendung → *OAuth2*:
-   - **Client Secret** → *Reset Secret* → kopieren → in GitHub als Secret **`DISCORD_CLIENT_SECRET`** eintragen.
-   - **Redirects** → *Add Redirect* → `https://<deine-worker-url>/dispo/callback` (die URL aus Cloudflare → *Workers & Pages → feuerwehr-rp-verwaltung*, z. B. `https://feuerwehr-rp-verwaltung.xyz.workers.dev/dispo/callback`) → speichern.
-2. Push auf `main` (oder den Deploy-Workflow von Hand starten).
-3. Wer darf was:
-   - **Leitstelle:** feste Rolle `1506695785549664377` (in `wrangler.toml`, `DISPO_LEITSTELLE_ROLE`). Weitere Rollen: `/einstellungen berechtigung bereich:Dispo: Leitstelle rolle:@…`
-   - **Wachleitung** (Fahrzeuge in Dienst nehmen, Fahrzeugführer eintragen): `/einstellungen berechtigung bereich:Dispo: Wachleitung rolle:@Wachleiter`
-   - **Alle anderen:** nur wer im Bot als Personal eingestellt ist. Status setzen kann nur der eingetragene Fahrzeugführer.
-4. Seite öffnen: `https://<deine-worker-url>/dispo`. Oben rechts **Ton an** klicken, damit Meldungen und Alarme zu hören sind.
+| Worker | Adresse | Wofür |
+|---|---|---|
+| `dispo-system` | https://dispo-system.nikesieg0.workers.dev | Feuerwehr: Leitstelle, alle Fahrzeuge, Einsätze, Karte. Enthält das Live-System für alle. |
+| `dispo-system-drk` | https://dispo-system-drk.nikesieg0.workers.dev | DRK (eigener Discord-Server): nur KdoW-OrgL, RTW, NEF, ITW. Keine Einsätze anlegen, die Feuerwehr-Leitstelle alarmiert. |
 
-**Karte:** Reiter „Karte“ mit Hydranten, Wache, Krankenhaus, Tankstellen und laufenden Einsätzen. Leitstelle und Wachleitung setzen Hydranten mit „Hydranten bearbeiten“ per Klick (verschieben per Ziehen, Klick zum Bearbeiten) oder importieren den Export der Hydrantenkarte (Fandom-Map-JSON). Die Leitstelle setzt beim Einsatz den Ort auf der Karte; die alarmierten Fahrzeuge sehen dann die nächsten Hydranten. Kartenbild: `public/dispo/karte.webp` (Kartenrender aus dem Emergency-Hamburg-Wiki), Kartenbibliothek Leaflet 1.9.4 (BSD-2).
+Beide hängen am selben Live-System (Durable Object `Dispo` im Worker `dispo-system`): DRK-Fahrzeuge stehen bei der Feuerwehr-Leitstelle in der Fahrzeugtafel (mit „DRK“), werden per AAO vorgeschlagen und alarmiert; Status 0/5 vom DRK landet bei der Feuerwehr-Leitstelle. Konfiguration: `wrangler.dispo.toml`, `wrangler.drk.toml`. Der Bot leitet `/dispo` auf die neue Adresse weiter.
 
-Stichworte, AAO, Fahrzeugtypen und der Funkrufname stehen in [`content/dispo.json`](content/dispo.json).
+**Einrichtung (einmalig):**
+1. Discord Developer Portal → Feuerwehr-Anwendung → *OAuth2* → *Redirects*: `https://dispo-system.nikesieg0.workers.dev/callback` und `https://dispo-system-drk.nikesieg0.workers.dev/callback` hinzufügen.
+2. GitHub-Secret `DISCORD_CLIENT_SECRET` (gibt es schon) wird an beide Worker übergeben.
+3. Cloudflare → *Workers & Pages → dispo-system-drk → Settings → Variables and Secrets* → als **Secret** eintragen:
+   - `DRK_GUILD_ID` – Server-ID des DRK-Discords
+   - `DRK_ROLLE_MITGLIED` – Rolle(n), die sich anmelden dürfen (mehrere mit Komma)
+   - `DRK_ROLLE_LEITUNG` – Rolle(n) der DRK-Leitung (Fahrzeuge anlegen, Fahrzeugführer eintragen)
+   Der DRK-Login liest die Rollen direkt vom DRK-Server (Scope `guilds.members.read`), der Bot muss dort nicht sein.
+4. Feuerwehr-Rechte wie bisher: Leitstelle = Rolle `1506695785549664377` (`DISPO_LEITSTELLE_ROLE`) und `/einstellungen berechtigung bereich:Dispo: Leitstelle`; Wachleitung = `/einstellungen berechtigung bereich:Dispo: Wachleitung`. Sonst nur eingestelltes Personal. Status setzt nur der eingetragene Fahrzeugführer.
 
-**Datenbank:** Login = 1 Abfrage (Personal). Die Personalliste für die Besatzungs-Auswahl wird höchstens alle 5 Minuten gelesen. Status, Meldungen und Einsätze liegen im Durable Object `Dispo`, nicht in D1.
+**Karte:** Reiter „Karte“ mit Hydranten, Wache, Krankenhaus, Tankstellen und laufenden Einsätzen. Feuerwehr-Leitstelle und -Wachleitung setzen Hydranten mit „Hydranten bearbeiten“ oder importieren den Export der Hydrantenkarte (Fandom-Map-JSON). Die Leitstelle setzt beim Einsatz den Ort auf der Karte; die alarmierten Fahrzeuge sehen die nächsten Hydranten. Kartenbild: `public-dispo/karte.webp` (Kartenrender aus dem Emergency-Hamburg-Wiki), Kartenbibliothek Leaflet 1.9.4 (BSD-2).
+
+Stichworte, AAO, Fahrzeugtypen, DRK-Fahrzeugtypen und Funkrufnamen (`Florian Neustadt`, `Rotkreuz Neustadt`) stehen in [`content/dispo.json`](content/dispo.json).
+
+**Datenbank:** Feuerwehr-Login = 1 Abfrage (Personal), Personalliste höchstens alle 5 Minuten. DRK braucht keine D1. Status, Meldungen, Einsätze und Hydranten liegen im Durable Object.
 
 ## Entwicklung
 
