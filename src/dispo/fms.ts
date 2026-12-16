@@ -8,7 +8,7 @@ export const STATUS: Record<number, { kurz: string; text: string }> = {
   3: { kurz: "Übernommen", text: "Einsatz übernommen" },
   4: { kurz: "Einsatzort", text: "Ankunft am Einsatzort" },
   5: { kurz: "Sprechwunsch", text: "Sprechwunsch" },
-  6: { kurz: "Nicht bereit", text: "Nicht einsatzbereit" },
+  6: { kurz: "Außer Dienst", text: "Befristete Außerdienstnahme" },
   7: { kurz: "Pat. aufgen.", text: "Patient aufgenommen" },
   8: { kurz: "Am Ziel", text: "Am Transportziel" },
   9: { kurz: "Fremdanm.", text: "Fremdanmeldung / Handquittung" },

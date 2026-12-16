@@ -204,7 +204,7 @@ export class Dispo extends DurableObject<DispoEnv> {
         this.log(fz, `${funk}: Status ${s} (${STATUS[s].text})${u.ls && fz.fzf !== u.id ? ` – gesetzt von Leitstelle` : ""}`, now);
         // Status 1/2 nach einem Einsatz: Fahrzeug ist wieder frei
         if ((s === 1 || s === 2) && fz.einsatz !== null && alt !== s) this.loese(fz, now, "wieder einsatzbereit");
-        if (s === 6 && fz.einsatz !== null) this.loese(fz, now, "nicht einsatzbereit");
+        if (s === 6 && fz.einsatz !== null) this.loese(fz, now, "befristet außer Dienst");
         ev.push({ t: "status", fz: fz.id, s });
         return ev;
       }

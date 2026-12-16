@@ -9,7 +9,7 @@
     {
       "titel": "1. Status drücken",
       "bild": "F1-statusgeber.png",
-      "text": "Unter **Mein Fahrzeug** drückst du im **Statusgeber** deinen Status. Am PC gehen auch die Tasten **0–9**.\n**1** Frei über Funk · **2** Frei auf Wache · **3** Einsatz übernommen · **4** Am Einsatzort · **6** Nicht einsatzbereit · **7** Patient aufgenommen · **8** Am Transportziel\nTypischer Ablauf: Alarm → **3** → **4** → (Rettungsdienst: **7** → **8**) → **1** oder **2**."
+      "text": "Unter **Mein Fahrzeug** drückst du im **Statusgeber** deinen Status. Am PC gehen auch die Tasten **0–9**.\n**1** Frei über Funk · **2** Frei auf Wache · **3** Einsatz übernommen · **4** Am Einsatzort · **6** Befristete Außerdienstnahme · **7** Patient aufgenommen · **8** Am Transportziel\nTypischer Ablauf: Alarm → **3** → **4** → (Rettungsdienst: **7** → **8**) → **1** oder **2**."
     },
     {
       "titel": "2. Alarm",
