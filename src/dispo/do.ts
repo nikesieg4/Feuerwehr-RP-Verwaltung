@@ -15,6 +15,7 @@ export interface Fahrzeug {
   org?: Org; // fehlt = Feuerwehr
   typ: string;
   kennung: string; // "1100/1"
+  zug?: string | null; // z. B. "1. Zug", nur Feuerwehr; die AAO bevorzugt Fahrzeuge aus einem Zug
   fzf: string | null; // User-ID Fahrzeugführer
   besatzung: string[];
   status: number;
@@ -252,6 +253,7 @@ export class Dispo extends DurableObject<DispoEnv> {
           org,
           typ: typ.slice(0, 20),
           kennung,
+          zug: org === "fw" ? zugName(m.zug) : null,
           fzf: null,
           besatzung: [],
           status: 2,
@@ -272,11 +274,15 @@ export class Dispo extends DurableObject<DispoEnv> {
         if (!typ || !kennung) throw new Error("Typ und Kennung angeben (z. B. LHF und 1100/1).");
         if (fz.org === "drk" && !DRK_TYPEN.includes(typ)) throw new Error(`Das DRK kann nur ${DRK_TYPEN.join(", ")} haben.`);
         if (this.s.fahrzeuge.some((f) => f.id !== fz.id && f.typ === typ && f.kennung === kennung)) throw new Error("Dieses Fahrzeug gibt es schon.");
-        if (fz.typ === typ && fz.kennung === kennung) return null;
+        const zug = fz.org === "drk" ? null : m.zug === undefined ? fz.zug ?? null : zugName(m.zug);
+        if (fz.typ === typ && fz.kennung === kennung && (fz.zug ?? null) === zug) return null;
         const alt = this.funk(fz);
-        fz.typ = typ;
-        fz.kennung = kennung;
-        this.log(fz, `${alt} umbenannt in ${this.funk(fz)}`, now);
+        if (fz.typ !== typ || fz.kennung !== kennung) {
+          fz.typ = typ;
+          fz.kennung = kennung;
+          this.log(fz, `${alt} umbenannt in ${this.funk(fz)}`, now);
+        }
+        fz.zug = zug;
         this.sortiere();
         return ev;
       }
@@ -478,7 +484,8 @@ export class Dispo extends DurableObject<DispoEnv> {
   }
 
   private sortiere() {
-    this.s.fahrzeuge.sort((a, b) => a.kennung.localeCompare(b.kennung, "de", { numeric: true }) || a.typ.localeCompare(b.typ));
+    const z = (f: Fahrzeug) => f.zug ?? "\uffff";
+    this.s.fahrzeuge.sort((a, b) => z(a).localeCompare(z(b), "de", { numeric: true }) || a.kennung.localeCompare(b.kennung, "de", { numeric: true }) || a.typ.localeCompare(b.typ));
   }
 
   private funk(fz: Fahrzeug) {
@@ -579,4 +586,10 @@ export class Dispo extends DurableObject<DispoEnv> {
       }
     }
   }
+}
+
+/** Zugname bereinigen: leer = kein Zug. */
+function zugName(v: unknown): string | null {
+  const s = String(v ?? "").trim().replace(/\s+/g, " ").slice(0, 20);
+  return s || null;
 }

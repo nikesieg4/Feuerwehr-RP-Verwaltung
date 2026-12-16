@@ -75,6 +75,9 @@ th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
 td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr.click{cursor:pointer}tr.click:hover td{background:#151a20}
 tr:last-child td{border-bottom:0}
+tr.zugrow td{background:#11161b;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);font-weight:700;padding:6px 12px}
+.zugtag{display:inline-block;font-size:10px;font-weight:700;padding:1px 5px;margin-left:6px;border-radius:3px;border:1px solid var(--line2);color:var(--tx2);vertical-align:1px}
+.zugbtns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .fr{font-weight:600}.fr small{display:block;font-weight:400;color:var(--tx3);font-size:11px}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--line2);margin-right:6px;vertical-align:1px}
 .dot.on{background:var(--s1)}
@@ -238,6 +241,9 @@ const sn = (s, extra = "") => `<span class="sn s${s} ${extra}">${s}</span>`;
 const stat = (f) => `<span class="st">${sn(f.status)}<span>${esc(cfg.status[f.status].kurz)}</span>${f.sprechwunsch !== null ? sn(f.sprechwunsch, "blink") : ""}</span>`;
 const meinFz = () => S.fahrzeuge.find((f) => f.fzf === ich.id || f.besatzung.includes(ich.id));
 const frei = (f) => f.einsatz === null && (f.status === 1 || f.status === 2);
+const zugTag = (f) => (f.zug ? `<span class="zugtag">${esc(f.zug)}</span>` : "");
+const alleZuege = () => [...new Set(S.fahrzeuge.filter((f) => f.zug).map((f) => f.zug))].sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+const zugListe = () => `<datalist id="zugListe">${alleZuege().map((z) => `<option value="${esc(z)}">`).join("")}</datalist>`;
 const send = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); else toast("Keine Verbindung zum Server."); };
 
 function toast(text, ok) {
@@ -342,9 +348,17 @@ function render() {
 
 function tafel(interaktiv) {
   const kannNeu = ich.wl;
+  const mitZug = meineFz().some((f) => f.zug);
+  let letzterZug;
   const rows = meineFz().map((f) => {
     const e = f.einsatz !== null ? einsatzByNr(f.einsatz) : null;
-    return `<tr class="${interaktiv ? "click" : ""}" data-fz="${f.id}">
+    let kopf = "";
+    if (mitZug && (f.zug ?? null) !== letzterZug) {
+      letzterZug = f.zug ?? null;
+      const imZug = meineFz().filter((x) => (x.zug ?? null) === letzterZug);
+      kopf = `<tr class="zugrow"><td colspan="5">${esc(letzterZug ?? "Ohne Zug")} <span class="dim">· ${imZug.length} Fz · ${imZug.filter(frei).length} frei</span></td></tr>`;
+    }
+    return kopf + `<tr class="${interaktiv ? "click" : ""}" data-fz="${f.id}">
       <td class="fr">${esc(kurzfunk(f))}${drkTag(f)}<small>${esc(praefix(f))}</small></td>
       <td>${stat(f)}${f.alarm ? ' <span class="tag blink" style="border-color:var(--s0);color:#ff5c69">Alarm</span>' : ""}</td>
       <td class="mono dim">${uhr(f.statusSeit)}</td>
@@ -587,18 +601,37 @@ function parseImport(text) {
 function fzPicker(name, ids, filterFn) {
   const list = S.fahrzeuge.filter(filterFn);
   if (!list.length) return '<div class="dim">Keine passenden Fahrzeuge.</div>';
-  return `<div class="pick">${list.map((f) => `<label class="${ids.has(f.id) ? "on" : ""}"><input type="checkbox" data-pick="${name}" value="${f.id}" ${ids.has(f.id) ? "checked" : ""}>${sn(f.status)}<span>${esc(kurzfunk(f))}${f.einsatz !== null ? ` <span class="dim">(${esc(einsatzByNr(f.einsatz)?.nummer ?? "")})</span>` : ""}</span></label>`).join("")}</div>`;
+  return `<div class="pick">${list.map((f) => `<label class="${ids.has(f.id) ? "on" : ""}"><input type="checkbox" data-pick="${name}" value="${f.id}" ${ids.has(f.id) ? "checked" : ""}>${sn(f.status)}<span>${esc(kurzfunk(f))}${zugTag(f)}${f.einsatz !== null ? ` <span class="dim">(${esc(einsatzByNr(f.einsatz)?.nummer ?? "")})</span>` : ""}</span></label>`).join("")}</div>`;
 }
 
 function aaoVorschlag(kurz) {
   const sw = cfg.stichworte.find((s) => s.kurz === kurz);
   const sel = new Set(), fehlt = [];
-  if (!sw) return { sel, fehlt };
-  for (const typ of sw.aao) {
-    const f = S.fahrzeuge.find((x) => x.typ === typ && frei(x) && !sel.has(x.id));
-    if (f) sel.add(f.id); else fehlt.push(typ);
+  if (!sw) return { sel, fehlt, zug: null };
+  // Freie Fahrzeuge für die AAO-Typen nehmen. Gibt es Züge, kommt zuerst der Zug,
+  // der die meisten Fahrzeuge der AAO stellen kann; nur was dort fehlt, kommt von woanders.
+  const decken = (pool) => {
+    const s = new Set(), rest = [];
+    for (const typ of sw.aao) {
+      const f = pool.find((x) => x.typ === typ && frei(x) && !s.has(x.id));
+      if (f) s.add(f.id); else rest.push(typ);
+    }
+    return { s, rest };
+  };
+  let zug = null, best = 0;
+  for (const z of alleZuege()) {
+    const n = decken(S.fahrzeuge.filter((f) => f.zug === z)).s.size;
+    if (n > best) { best = n; zug = z; }
   }
-  return { sel, fehlt };
+  const pool = zug ? [...S.fahrzeuge.filter((f) => f.zug === zug), ...S.fahrzeuge.filter((f) => f.zug !== zug)] : S.fahrzeuge;
+  const r = decken(pool);
+  return { sel: r.s, fehlt: r.rest, zug };
+}
+
+function zugKnoepfe() {
+  const z = alleZuege().filter((name) => S.fahrzeuge.some((f) => f.zug === name && f.status !== 6));
+  if (!z.length) return "";
+  return `<div class="zugbtns">${z.map((name) => `<button class="btn sm" data-zugalarm="${esc(name)}" title="Alle freien Fahrzeuge dieses Zuges dazunehmen">+ ${esc(name)} komplett</button>`).join("")}</div>`;
 }
 
 function modalNeu() {
@@ -615,7 +648,8 @@ function modalNeu() {
     <textarea data-keep="mb" id="nMb" maxlength="500" placeholder="Was wurde gemeldet?"></textarea>
     <label class="f">Ort auf der Karte</label>
     <div class="row"><button class="btn sm" data-act="pick-neu">${modal.pos ? "Ändern" : "Auf Karte wählen"}</button><span class="dim">${modal.pos ? `gesetzt (${modal.pos.x}, ${modal.pos.y}) · nächster Hydrant: ${naechste(modal.pos, 1).map(([h, d]) => esc(h.name) + " · " + d + " px")[0] || "keiner"}` : "optional, damit die Fahrzeuge den nächsten Hydranten sehen"}</span></div>
-    <label class="f">Fahrzeuge ${sw ? `<span style="text-transform:none;letter-spacing:0" class="dim">· AAO: ${esc(sw.aao.join(", "))}</span>` : ""}</label>
+    <label class="f">Fahrzeuge ${sw ? `<span style="text-transform:none;letter-spacing:0" class="dim">· AAO: ${esc(sw.aao.join(", "))}${modal.zug ? ` · bevorzugt ${esc(modal.zug)}` : ""}</span>` : ""}</label>
+    ${zugKnoepfe()}
     ${fzPicker("neu", modal.sel, (f) => f.status !== 6)}
     ${modal.fehlt && modal.fehlt.length ? `<div class="miss">Laut AAO kein freies Fahrzeug für: ${esc(modal.fehlt.join(", "))}</div>` : ""}
     <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn" data-close="1">Abbrechen</button><button class="btn pri" data-act="alarmieren">Alarmieren (${modal.sel.size})</button></div>
@@ -636,7 +670,7 @@ function modalEinsatz() {
     <label class="f">Gebundene Fahrzeuge</label>
     ${gebunden.length ? `<table>${gebunden.map((f) => `<tr><td class="fr">${esc(kurzfunk(f))}</td><td>${stat(f)}${f.alarm ? ' <span class="tag blink" style="border-color:var(--s0);color:#ff5c69">alarmiert</span>' : ""}</td><td class="dim">${esc(person(f.fzf))}</td><td style="text-align:right">${ich.ls && e.offen ? `<button class="btn sm" data-entf="${f.id}">entfernen</button>` : ""}</td></tr>`).join("")}</table>` : '<div class="dim">Keine.</div>'}
     ${ich.ls && e.offen ? `<label class="f">Nachalarmieren</label>${fzPicker("nach", modal.sel, (f) => f.einsatz !== e.nr && f.status !== 6)}
-      <div class="row" style="margin-top:8px"><button class="btn" data-act="nachalarm" ${modal.sel.size ? "" : "disabled"}>Alarmieren (${modal.sel.size})</button></div>
+      ${zugKnoepfe()}<div class="row" style="margin-top:8px"><button class="btn" data-act="nachalarm" ${modal.sel.size ? "" : "disabled"}>Alarmieren (${modal.sel.size})</button></div>
       <label class="f">Notiz</label><div class="row" style="flex-wrap:nowrap"><input type="text" data-keep="notiz" id="eNotiz" maxlength="300" placeholder="Lagemeldung, Rückmeldung …"><button class="btn" data-act="notiz">Eintragen</button></div>` : ""}
     <label class="f">Einsatzprotokoll</label>
     <div class="log">${[...e.log].reverse().map((l) => `<div><span class="mono dim">${uhrs(l.at)}</span><span>${esc(l.text)}</span></div>`).join("")}</div>
@@ -658,9 +692,10 @@ function modalFz() {
     ${ich.ls ? `<label class="f">Status setzen (Leitstelle)</label><div class="mini-keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((s) => `<button class="${f.status === s ? "cur" : ""}" data-lsstatus="${s}" title="${esc(cfg.status[s].text)}">${s}</button>`).join("")}</div>
       <label class="f">An Fahrzeug senden</label><div class="befehle">${Object.entries(cfg.befehle).map(([k, t]) => `<button data-befehl="${k}"><b>${k}</b>${esc(t)}</button>`).join("")}</div>` : ""}
     ${darfVerwalten(f) ? `<label class="f">Fahrzeug</label>
-      <div class="row" style="flex-wrap:nowrap">
-        <select id="feTyp" data-keep="fetyp" style="width:160px">${[...new Set([...typen, f.typ])].map((t) => `<option ${t === f.typ ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+      <div style="display:grid;grid-template-columns:${istDrk(f) ? "140px 1fr auto" : "120px 1fr 1fr auto"};gap:8px;align-items:center">
+        <select id="feTyp" data-keep="fetyp">${[...new Set([...typen, f.typ])].map((t) => `<option ${t === f.typ ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
         <input type="text" id="feKen" data-keep="feken" value="${esc(f.kennung)}" maxlength="20" placeholder="1100/1">
+        ${istDrk(f) ? "" : `<input type="text" id="feZug" data-keep="fezug" value="${esc(f.zug ?? "")}" maxlength="20" placeholder="Zug, z. B. 1. Zug" list="zugListe">${zugListe()}`}
         <button class="btn" data-act="fz-edit">Ändern</button>
       </div>
       <label class="f">Fahrzeugführer</label>
@@ -685,6 +720,7 @@ function modalFzNeu() {
       <div><label class="f">Typ</label><select id="fnTyp">${typen.map((t) => `<option ${t === typ ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
       <div><label class="f">Kennung</label><input type="text" id="fnKen" data-keep="fnken" placeholder="1100/1" maxlength="20"></div>
     </div>
+    ${org === "fw" ? `<label class="f">Zug <span class="dim" style="text-transform:none;letter-spacing:0">· optional, die AAO nimmt bevorzugt Fahrzeuge aus einem Zug</span></label><input type="text" id="fnZug" data-keep="fnzug" placeholder="z. B. 1. Zug" maxlength="20" list="zugListe">${zugListe()}` : ""}
     <div class="hint" id="fnPrev" data-pre="${esc(pre)}">Funkrufname: ${esc(pre)} ${esc(typ)} …</div>
     <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn" data-close="1">Abbrechen</button><button class="btn pri" data-act="fz-anlegen">In Dienst nehmen</button></div>
   </div>`;
@@ -692,11 +728,15 @@ function modalFzNeu() {
 
 // ---------- Eingaben ----------
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-view],[data-act],[data-fz],[data-einsatz],[data-status],[data-quit],[data-close],[data-entf],[data-befehl],[data-lsstatus],[data-zeige],[data-hydsave],[data-hyddel]");
+  const t = ev.target.closest("[data-view],[data-act],[data-fz],[data-einsatz],[data-status],[data-quit],[data-close],[data-entf],[data-befehl],[data-lsstatus],[data-zeige],[data-hydsave],[data-hyddel],[data-zugalarm]");
   if (!t) return;
   const d = t.dataset;
   if (d.close !== undefined && (t.classList.contains("ov") ? ev.target === t : true)) { if (t.classList.contains("ov") && ev.target !== t) return; closeModal(); return; }
   if (d.view) return setView(d.view);
+  if (d.zugalarm !== undefined && modal) {
+    for (const f of S.fahrzeuge) if (f.zug === d.zugalarm && frei(f)) modal.sel.add(f.id);
+    return renderModal();
+  }
   if (d.zeige) return zeigeEinsatz(Number(d.zeige));
   if (d.hydsave) {
     const form = t.closest("[data-hydform]"), h = HYD.find((x) => x.id === d.hydsave);
@@ -752,13 +792,14 @@ document.addEventListener("click", (ev) => {
     case "fz-edit": {
       const typ = $("feTyp").value, kennung = $("feKen").value.trim();
       if (!kennung) return toast("Bitte eine Kennung angeben, z. B. 1100/1.");
-      send({ t: "fz_bearbeiten", fz: modal.id, typ, kennung }); return toast("Fahrzeug geändert", true);
+      const zug = $("feZug") ? $("feZug").value.trim() : undefined;
+      send({ t: "fz_bearbeiten", fz: modal.id, typ, kennung, zug }); return toast("Fahrzeug geändert", true);
     }
     case "fz-del": if (!modal.delOk) { modal.delOk = true; return renderModal(); } send({ t: "fz_loeschen", fz: modal.id }); return closeModal();
     case "fz-anlegen": {
       const typ = $("fnTyp").value, kennung = $("fnKen").value.trim();
       if (!kennung) return toast("Bitte eine Kennung angeben, z. B. 1100/1.");
-      send({ t: "fz_neu", typ, kennung, org: ich.ls ? modal.org || "fw" : ORG }); return closeModal();
+      send({ t: "fz_neu", typ, kennung, zug: $("fnZug") ? $("fnZug").value.trim() : "", org: ich.ls ? modal.org || "fw" : ORG }); return closeModal();
     }
   }
 });
@@ -774,7 +815,7 @@ document.addEventListener("change", (ev) => {
   if (t.id === "nSw" && modal) {
     modal.stichwort = t.value;
     const v = aaoVorschlag(t.value);
-    modal.sel = v.sel; modal.fehlt = v.fehlt;
+    modal.sel = v.sel; modal.fehlt = v.fehlt; modal.zug = v.zug;
     return renderModal();
   }
   if (t.dataset.crew === "fzf") { modal.crew.fzf = t.value; modal.crew.bes.delete(t.value); return renderModal(); }
