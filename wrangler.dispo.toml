@@ -36,3 +36,9 @@ tag = "v1"
 binding = "DB"
 database_name = "feuerwehr-rp-verwaltung"
 database_id = "4184ff0c-6aa9-48fe-8673-6e1de12bd826"
+
+# D1 des DRK-Bots (Repo drk-rp-verwaltung): Dispo-Rollen und Dienstnummern, hier nur gelesen. Migrationen spielt der DRK-Bot ein.
+[[d1_databases]]
+binding = "DB_DRK"
+database_name = "drk-rp-verwaltung"
+database_id = "ce5b4580-309e-4bf7-9fff-db06458719f1"

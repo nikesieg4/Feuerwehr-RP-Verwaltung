@@ -215,7 +215,7 @@ document.getElementById("logo").innerHTML = LOGOS[ORG];
 document.querySelector(".logo2").innerHTML = LOGOS[ORG].replace("<svg", '<svg style="width:40px;height:40px"');
 document.getElementById("brandA").textContent = BRAND[ORG][0];
 document.getElementById("brandB").textContent = BRAND[ORG][1];
-let ws = null, ich = null, cfg = null, S = null, online = new Set(), personal = [];
+let ws = null, ich = null, cfg = null, S = null, online = new Set(), personal = [], personalDrk = [];
 let view = localStorage.getItem("dispo_view") || null;
 let modal = null; // {typ:'einsatz'|'neu'|'fz', ...}
 let retry = 0;
@@ -234,7 +234,7 @@ const sichtbar = (f) => ORG === "fw" || istDrk(f);
 const meineFz = () => S.fahrzeuge.filter(sichtbar);
 const darfVerwalten = (f) => ich.ls || (ich.wl && (f.org || "fw") === ORG);
 const kurzfunk = (f) => `${f.typ} ${f.kennung}`;
-const person = (id) => id ? (S.personen[id] || personal.find((p) => p.id === id)?.name || "Unbekannt") : "–";
+const person = (id) => id ? (S.personen[id] || (personal.find((p) => p.id === id) || personalDrk.find((p) => p.id === id))?.name || "Unbekannt") : "–";
 const fzById = (id) => S.fahrzeuge.find((f) => f.id === id);
 const einsatzByNr = (nr) => S.einsaetze.find((e) => e.nr === nr);
 const sn = (s, extra = "") => `<span class="sn s${s} ${extra}">${s}</span>`;
@@ -319,6 +319,7 @@ function onMsg(m) {
       break;
     case "online": online = new Set(m.online); if (S) render(); break;
     case "personal": personal = m.list; if (modal) renderModal(); break;
+    case "personal_drk": personalDrk = m.list; if (modal) renderModal(); break;
     case "hyd": HYD = m.list; if (map) drawMap(); if (modal) renderModal(); break;
     case "info": if (ich.wl) toast(m.text, true); break;
     case "fehler": toast(m.text); break;
@@ -682,7 +683,8 @@ function modalFz() {
   const f = fzById(modal.id);
   if (!f) return "";
   const e = f.einsatz !== null ? einsatzByNr(f.einsatz) : null;
-  const drkLeute = Object.entries(S.personen).filter(([id]) => (S.orgs || {})[id] === "drk").map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "de"));
+  // Alle mit Dienstnummer im DRK-Bot, dazu wer sich ohne Dienstnummer schon angemeldet hat
+  const drkLeute = [...personalDrk, ...Object.entries(S.personen).filter(([id]) => (S.orgs || {})[id] === "drk" && !personalDrk.some((p) => p.id === id)).map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "de"))];
   const personen = istDrk(f) ? drkLeute : personal.length ? personal : Object.entries(S.personen).filter(([id]) => (S.orgs || {})[id] !== "drk").map(([id, name]) => ({ id, name }));
   const typen = istDrk(f) ? cfg.drkTypen : cfg.typen;
   const crew = modal.crew;
@@ -703,7 +705,7 @@ function modalFz() {
       <label class="f">Besatzung</label>
       <input type="text" data-keep="crewq" id="crewQ" placeholder="Suchen …" style="margin-bottom:6px">
       <div class="pick" style="max-height:220px">${personen.filter((p) => p.id !== crew.fzf).filter((p) => !modal.q || p.name.toLowerCase().includes(modal.q)).map((p) => `<label class="${crew.bes.has(p.id) ? "on" : ""}"><input type="checkbox" data-crew="bes" value="${esc(p.id)}" ${crew.bes.has(p.id) ? "checked" : ""}><span>${esc(p.name)}</span></label>`).join("")}</div>
-      <div class="hint">${istDrk(f) ? "Zur Auswahl stehen alle, die sich schon einmal im DRK-Dispo angemeldet haben. " : ""}Wer schon auf einem anderen Fahrzeug sitzt, wird dort ausgetragen.</div>
+      <div class="hint">${istDrk(f) ? "Zur Auswahl stehen alle mit DRK-Dienstnummer und alle, die sich schon einmal im DRK-Dispo angemeldet haben. " : ""}Wer schon auf einem anderen Fahrzeug sitzt, wird dort ausgetragen.</div>
       <div class="row" style="margin-top:14px"><button class="btn pri" data-act="crew">Besatzung speichern</button><div class="spacer"></div><button class="btn red" data-act="fz-del">${modal.delOk ? "Wirklich außer Dienst?" : "Außer Dienst nehmen"}</button></div>` : ""}
   </div>`;
 }
