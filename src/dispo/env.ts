@@ -16,7 +16,10 @@ export interface DispoEnv {
   DISCORD_BOT_TOKEN?: string;
   DISPO_LEITSTELLE_ROLE?: string;
 
-  // ---- nur DRK (als Secrets im Cloudflare-Dashboard eintragen) ----
+  /** Datenbank des DRK-Bots (Repo drk-rp-verwaltung): Dispo-Rollen und Dienstnummern. Nur lesen. */
+  DB_DRK?: D1Database;
+
+  // ---- nur DRK: alte Secrets, gelten nur, solange im DRK-Bot keine Dispo-Rolle eingestellt ist ----
   /** Server-ID des DRK-Discords */
   DRK_GUILD_ID?: string;
   /** Rollen-ID(s), die sich anmelden dürfen (mehrere mit Komma trennen) */

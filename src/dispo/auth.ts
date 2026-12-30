@@ -1,11 +1,13 @@
 import type { DispoEnv, Org } from "./env";
 import { getConfig, rolesOf } from "../config";
+import { drkName, drkPerson, drkZugang } from "./drkbot";
 
 /**
  * Discord-Login (OAuth2) für die Dispo-Website.
  * Die Sitzung steckt signiert in einem Cookie: keine Datenbank pro Seitenaufruf.
  * Feuerwehr: Mitglied + Rollen über den Bot, 1× D1 (Personal).
- * DRK: Rollen über den Scope guilds.members.read direkt vom DRK-Server (kein Bot nötig).
+ * DRK: Rollen über den Scope guilds.members.read direkt vom DRK-Server,
+ * erlaubte Rollen und Dienstnummern aus der Datenbank des DRK-Bots.
  */
 
 export interface DispoUser {
@@ -158,16 +160,17 @@ async function fwUser(env: DispoEnv, me: Me): Promise<DispoUser | string> {
 }
 
 async function drkUser(env: DispoEnv, me: Me, bearer: Record<string, string>): Promise<DispoUser | string> {
-  if (!env.DRK_GUILD_ID) return "Der DRK-Login ist noch nicht eingerichtet (Secret DRK_GUILD_ID fehlt).";
-  const res = await fetch(`${API}/users/@me/guilds/${env.DRK_GUILD_ID}/member`, { headers: bearer });
+  const z = await drkZugang(env);
+  if (!z) return "Der DRK-Login ist noch nicht eingerichtet. Ein Admin muss im DRK-Discord „/einstellungen berechtigung“ mit dem Bereich „Dispo: Leitung“ benutzen.";
+  const res = await fetch(`${API}/users/@me/guilds/${z.guild}/member`, { headers: bearer });
   if (!res.ok) return "Du bist nicht auf dem Discord-Server des DRK.";
   const member = (await res.json()) as { roles: string[]; nick?: string | null };
   const has = (list: string[]) => list.some((r) => member.roles.includes(r));
-  const wl = has(ids(env.DRK_ROLLE_LEITUNG));
-  const mitglied = wl || has(ids(env.DRK_ROLLE_MITGLIED));
-  if (!mitglied) return "Dir fehlt auf dem DRK-Discord die Rolle für das Dispositionssystem.";
-  const name = member.nick || me.global_name || me.username;
-  return { id: me.id, name, dn: null, ls: false, wl, org: "drk", exp: Date.now() + SESSION_MS };
+  const p = z.bot ? await drkPerson(env, z.guild, me.id) : null;
+  const wl = has(z.leitung);
+  if (!wl && !p && !has(z.zugang)) return z.bot ? "Du hast beim DRK keine Dienstnummer und keine Rolle für das Dispositionssystem." : "Dir fehlt auf dem DRK-Discord die Rolle für das Dispositionssystem.";
+  const name = p ? drkName({ ...p, name: p.name ?? me.global_name ?? me.username }) : member.nick || me.global_name || me.username;
+  return { id: me.id, name, dn: p?.nummer ?? null, ls: false, wl, org: "drk", exp: Date.now() + SESSION_MS };
 }
 
 export function fehlerSeite(text: string, status = 403): Response {

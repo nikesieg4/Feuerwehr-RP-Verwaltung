@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import type { DispoEnv, Org } from "./env";
 import type { DispoUser } from "./auth";
+import { drkPersonal } from "./drkbot";
 import { BEFEHLE, DRK_TYPEN, FAHRZEUGTYPEN, FUNKRUF, FUNKRUF_DRK, MELDE_STATUS, STATUS, STICHWORTE } from "./fms";
 
 /**
@@ -92,6 +93,7 @@ type Msg = Record<string, any>;
 export class Dispo extends DurableObject<DispoEnv> {
   private s: State = structuredClone(LEER);
   private personal: { at: number; list: { id: string; name: string }[] } | null = null;
+  private personalDrk: { at: number; list: { id: string; name: string }[] } | null = null;
 
   constructor(ctx: DurableObjectState, env: DispoEnv) {
     super(ctx, env);
@@ -124,6 +126,7 @@ export class Dispo extends DurableObject<DispoEnv> {
     this.send(pair[1], { t: "state", s: this.oeffentlich(), online: this.online() });
     this.send(pair[1], { t: "hyd", list: this.s.hydranten });
     if (user.wl && user.org === "fw") this.send(pair[1], { t: "personal", list: await this.personalListe() });
+    if (user.ls || (user.wl && user.org === "drk")) this.send(pair[1], { t: "personal_drk", list: await this.personalDrkListe() });
     this.broadcastOnline();
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
@@ -142,6 +145,7 @@ export class Dispo extends DurableObject<DispoEnv> {
       return;
     }
     try {
+      if (m.t === "fz_besatzung") await this.personalDrkListe(); // Namen für DRK-Besatzungen
       const events = this.handle(user, m);
       if (events === null) return;
       await this.save();
@@ -308,7 +312,13 @@ export class Dispo extends DurableObject<DispoEnv> {
         }
         fz.fzf = fzf;
         fz.besatzung = besatzung;
-        for (const id of neu) if (!this.s.personen[id]) this.s.personen[id] = this.personal?.list.find((p) => p.id === id)?.name ?? id;
+        const drk = fz.org === "drk";
+        const liste = drk ? this.personalDrk?.list : this.personal?.list;
+        for (const id of neu) {
+          if (this.s.personen[id]) continue;
+          this.s.personen[id] = liste?.find((p) => p.id === id)?.name ?? id;
+          if (drk) this.s.orgs[id] = "drk";
+        }
         return ev;
       }
 
@@ -548,6 +558,17 @@ export class Dispo extends DurableObject<DispoEnv> {
       console.error(err);
       return this.personal?.list ?? [];
     }
+  }
+
+  /** Alle mit Dienstnummer im DRK-Bot, höchstens alle 5 Minuten neu gelesen. */
+  private async personalDrkListe() {
+    if (this.personalDrk && Date.now() - this.personalDrk.at < PERSONAL_TTL) return this.personalDrk.list;
+    try {
+      this.personalDrk = { at: Date.now(), list: await drkPersonal(this.env) };
+    } catch (err) {
+      console.error(err);
+    }
+    return this.personalDrk?.list ?? [];
   }
 
   private online(except?: WebSocket): string[] {

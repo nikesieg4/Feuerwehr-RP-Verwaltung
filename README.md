@@ -83,18 +83,17 @@ Beide hängen am selben Live-System (Durable Object `Dispo` im Worker `dispo-sys
 **Einrichtung (einmalig):**
 1. Discord Developer Portal → Feuerwehr-Anwendung → *OAuth2* → *Redirects*: `https://dispo-system.nikesieg0.workers.dev/callback` und `https://dispo-system-drk.nikesieg0.workers.dev/callback` hinzufügen.
 2. GitHub-Secret `DISCORD_CLIENT_SECRET` (gibt es schon) wird an beide Worker übergeben.
-3. Cloudflare → *Workers & Pages → dispo-system-drk → Settings → Variables and Secrets* → als **Secret** eintragen:
-   - `DRK_GUILD_ID` – Server-ID des DRK-Discords
-   - `DRK_ROLLE_MITGLIED` – Rolle(n), die sich anmelden dürfen (mehrere mit Komma)
-   - `DRK_ROLLE_LEITUNG` – Rolle(n) der DRK-Leitung (Fahrzeuge anlegen, Fahrzeugführer eintragen)
-   Der DRK-Login liest die Rollen direkt vom DRK-Server (Scope `guilds.members.read`), der Bot muss dort nicht sein.
+3. DRK: im DRK-Discord mit dem **DRK-Bot** (Repo `drk-rp-verwaltung`) einstellen:
+   - `/einstellungen berechtigung bereich:Dispo: Leitung rolle:@…` – Fahrzeuge anlegen, Besatzung einteilen
+   - `/einstellungen berechtigung bereich:Dispo: Zugang rolle:@…` – optional, für Leute ohne Dienstnummer
+   Anmelden darf sich außerdem jeder mit DRK-Dienstnummer. Das Dispo liest das aus der Datenbank des DRK-Bots (`DB_DRK`). Die früheren Secrets `DRK_GUILD_ID`, `DRK_ROLLE_MITGLIED`, `DRK_ROLLE_LEITUNG` gelten nur, solange im DRK-Bot keine Dispo-Rolle eingestellt ist.
 4. Feuerwehr-Rechte wie bisher: Leitstelle = Rolle `1506695785549664377` (`DISPO_LEITSTELLE_ROLE`) und `/einstellungen berechtigung bereich:Dispo: Leitstelle`; Wachleitung = `/einstellungen berechtigung bereich:Dispo: Wachleitung`. Sonst nur eingestelltes Personal. Status setzt nur der eingetragene Fahrzeugführer.
 
 **Karte:** Reiter „Karte“ mit Hydranten, Wache, Krankenhaus, Tankstellen und laufenden Einsätzen. Feuerwehr-Leitstelle und -Wachleitung setzen Hydranten mit „Hydranten bearbeiten“ oder importieren den Export der Hydrantenkarte (Fandom-Map-JSON). Die Leitstelle setzt beim Einsatz den Ort auf der Karte; die alarmierten Fahrzeuge sehen die nächsten Hydranten. Kartenbild: `public-dispo/karte.webp` (Kartenrender aus dem Emergency-Hamburg-Wiki), Kartenbibliothek Leaflet 1.9.4 (BSD-2).
 
 Stichworte, AAO, Fahrzeugtypen, DRK-Fahrzeugtypen und Funkrufnamen (`Florian Neustadt`, `Rotkreuz Neustadt`) stehen in [`content/dispo.json`](content/dispo.json).
 
-**Datenbank:** Feuerwehr-Login = 1 Abfrage (Personal), Personalliste höchstens alle 5 Minuten. DRK braucht keine D1. Status, Meldungen, Einsätze und Hydranten liegen im Durable Object.
+**Datenbank:** Feuerwehr-Login = 1 Abfrage (Personal), Personalliste höchstens alle 5 Minuten. DRK-Login = 2 kleine Abfragen in der D1 des DRK-Bots, dessen Dienstnummern höchstens alle 5 Minuten. Status, Meldungen, Einsätze und Hydranten liegen im Durable Object.
 
 ## Entwicklung
 
